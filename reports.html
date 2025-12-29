@@ -1,0 +1,717 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>گزارش‌ها - سیستم مدیریت خیاطی</title>
+    
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.rtl.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.datatables.net/1.13.4/css/dataTables.bootstrap5.min.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
+    <link rel="stylesheet" href="styles.css">
+    
+    <style>
+        .report-card {
+            border-radius: 10px;
+            padding: 20px;
+            margin-bottom: 20px;
+            transition: all 0.3s;
+            height: 100%;
+        }
+        
+        .report-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 20px rgba(0,0,0,0.1);
+        }
+        
+        .chart-container {
+            position: relative;
+            height: 300px;
+            margin-bottom: 20px;
+        }
+        
+        .report-icon {
+            width: 60px;
+            height: 60px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.8rem;
+            margin-bottom: 15px;
+        }
+        
+        .date-filter {
+            background-color: #f8f9fa;
+            border-radius: 8px;
+            padding: 15px;
+            margin-bottom: 20px;
+        }
+        
+        .stat-number {
+            font-size: 2rem;
+            font-weight: bold;
+            margin: 10px 0;
+        }
+        
+        .trend-up {
+            color: #28a745;
+        }
+        
+        .trend-down {
+            color: #dc3545;
+        }
+        
+        .report-table th {
+            background-color: #f8f9fa;
+            font-weight: 600;
+        }
+        
+        .filter-btn-group .btn {
+            border-radius: 20px;
+            padding: 5px 15px;
+            margin-left: 5px;
+        }
+        
+        .export-options {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+    </style>
+</head>
+<body>
+    <nav id="sidebar" class="sidebar">
+        <div class="sidebar-header">
+            <h3><i class="fas fa-cut"></i> مدیریت خیاطی</h3>
+            <strong><i class="fas fa-cut"></i></strong>
+        </div>
+
+        <ul class="list-unstyled components">
+            <li>
+                <a href="index.html">
+                    <i class="fas fa-tachometer-alt"></i> داشبورد
+                </a>
+            </li>
+            <li>
+                <a href="customers.html">
+                    <i class="fas fa-users"></i> مشتریان
+                </a>
+            </li>
+            <li>
+                <a href="orders.html">
+                    <i class="fas fa-shopping-bag"></i> سفارشات
+                </a>
+            </li>
+            <li>
+                <a href="measurements.html">
+                    <i class="fas fa-ruler-combined"></i> اندازه‌گیری‌ها
+                </a>
+            </li>
+            <li>
+                <a href="inventory.html">
+                    <i class="fas fa-warehouse"></i> مدیریت انبار
+                </a>
+            </li>
+            <li>
+                <a href="transactions.html">
+                    <i class="fas fa-calculator"></i> حسابداری
+                </a>
+            </li>
+            <li class="active">
+                <a href="#reportsSubmenu" data-bs-toggle="collapse" aria-expanded="true" class="dropdown-toggle">
+                    <i class="fas fa-chart-bar"></i> گزارش‌ها
+                </a>
+                <ul class="collapse show list-unstyled" id="reportsSubmenu">
+                    <li><a href="reports.html" class="active"><i class="fas fa-chart-line"></i> گزارش کلی</a></li>
+                    <li><a href="reports.html?type=sales"><i class="fas fa-money-bill-wave"></i> گزارش فروش</a></li>
+                    <li><a href="reports.html?type=customers"><i class="fas fa-users"></i> گزارش مشتریان</a></li>
+                    <li><a href="reports.html?type=inventory"><i class="fas fa-boxes"></i> گزارش انبار</a></li>
+                </ul>
+            </li>
+            <li>
+                <a href="backups.html">
+                    <i class="fas fa-database"></i> پشتیبان‌گیری
+                </a>
+            </li>
+            <li>
+                <a href="login.html" class="logout-btn">
+                    <i class="fas fa-sign-out-alt"></i> خروج
+                </a>
+            </li>
+        </ul>
+    </nav>
+
+    <div class="main-content">
+        <nav class="navbar navbar-expand-lg navbar-dark bg-primary fixed-top">
+            <div class="container-fluid">
+                <button type="button" id="sidebarCollapse" class="btn btn-light">
+                    <i class="fas fa-bars"></i>
+                </button>
+                
+                <div class="navbar-brand mx-auto">
+                    <h4 class="mb-0"><i class="fas fa-chart-bar"></i> گزارش‌ها و آمار</h4>
+                </div>
+                
+                <div class="d-flex align-items-center">
+                    <div class="dropdown me-3">
+                        <button class="btn btn-light dropdown-toggle" type="button" data-bs-toggle="dropdown">
+                            <i class="fas fa-user-circle me-2"></i> ادمین سیستم
+                        </button>
+                        <ul class="dropdown-menu">
+                            <li><a class="dropdown-item" href="#"><i class="fas fa-user me-2"></i> پروفایل</a></li>
+                            <li><a class="dropdown-item" href="#"><i class="fas fa-cog me-2"></i> تنظیمات</a></li>
+                            <li><hr class="dropdown-divider"></li>
+                            <li><a class="dropdown-item text-danger" href="login.html"><i class="fas fa-sign-out-alt me-2"></i> خروج</a></li>
+                        </ul>
+                    </div>
+                    <div id="persian-date" class="text-white"></div>
+                </div>
+            </div>
+        </nav>
+
+        <div class="container-fluid mt-5 pt-4">
+            <!-- Date Filter -->
+            <div class="date-filter">
+                <div class="row align-items-center">
+                    <div class="col-md-4">
+                        <h6 class="mb-0">فیلتر تاریخ گزارش</h6>
+                    </div>
+                    <div class="col-md-8">
+                        <div class="d-flex flex-wrap gap-2">
+                            <div class="filter-btn-group">
+                                <button class="btn btn-outline-primary active">امروز</button>
+                                <button class="btn btn-outline-secondary">دیروز</button>
+                                <button class="btn btn-outline-secondary">هفته جاری</button>
+                                <button class="btn btn-outline-secondary">ماه جاری</button>
+                                <button class="btn btn-outline-secondary">سه ماه</button>
+                            </div>
+                            <div class="flex-grow-1">
+                                <input type="text" class="form-control" id="dateRange" placeholder="انتخاب بازه تاریخ">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Quick Stats -->
+            <div class="row mb-4">
+                <div class="col-xl-3 col-md-6">
+                    <div class="report-card" style="background: linear-gradient(135deg, #4361ee 0%, #3a0ca3 100%); color: white;">
+                        <div class="report-icon" style="background: rgba(255,255,255,0.2);">
+                            <i class="fas fa-shopping-bag"></i>
+                        </div>
+                        <h6>سفارشات امروز</h6>
+                        <div class="stat-number">۲۴</div>
+                        <div class="d-flex justify-content-between">
+                            <small>۲۰٪ افزایش</small>
+                            <i class="fas fa-arrow-up trend-up"></i>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="col-xl-3 col-md-6">
+                    <div class="report-card" style="background: linear-gradient(135deg, #4cc9f0 0%, #4895ef 100%); color: white;">
+                        <div class="report-icon" style="background: rgba(255,255,255,0.2);">
+                            <i class="fas fa-money-bill-wave"></i>
+                        </div>
+                        <h6>درآمد امروز</h6>
+                        <div class="stat-number">۱,۲۵۰,۰۰۰</div>
+                        <div class="d-flex justify-content-between">
+                            <small>۱۵٪ افزایش</small>
+                            <i class="fas fa-arrow-up trend-up"></i>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="col-xl-3 col-md-6">
+                    <div class="report-card" style="background: linear-gradient(135deg, #f72585 0%, #b5179e 100%); color: white;">
+                        <div class="report-icon" style="background: rgba(255,255,255,0.2);">
+                            <i class="fas fa-users"></i>
+                        </div>
+                        <h6>مشتریان جدید</h6>
+                        <div class="stat-number">۸</div>
+                        <div class="d-flex justify-content-between">
+                            <small>۳ مشتری بیشتر</small>
+                            <i class="fas fa-arrow-up trend-up"></i>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="col-xl-3 col-md-6">
+                    <div class="report-card" style="background: linear-gradient(135deg, #7209b7 0%, #560bad 100%); color: white;">
+                        <div class="report-icon" style="background: rgba(255,255,255,0.2);">
+                            <i class="fas fa-box"></i>
+                        </div>
+                        <h6>موجودی کم</h6>
+                        <div class="stat-number">۱۲</div>
+                        <div class="d-flex justify-content-between">
+                            <small>۲ مورد جدید</small>
+                            <i class="fas fa-exclamation-circle"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Main Charts -->
+            <div class="row mb-4">
+                <div class="col-lg-8">
+                    <div class="card">
+                        <div class="card-header d-flex justify-content-between align-items-center">
+                            <h5 class="mb-0">گزارش فروش ماهانه</h5>
+                            <div class="dropdown">
+                                <button class="btn btn-sm btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown">
+                                    سال ۱۴۰۲
+                                </button>
+                                <ul class="dropdown-menu">
+                                    <li><a class="dropdown-item" href="#">۱۴۰۱</a></li>
+                                    <li><a class="dropdown-item" href="#">۱۴۰۲</a></li>
+                                    <li><a class="dropdown-item" href="#">۱۴۰۳</a></li>
+                                </ul>
+                            </div>
+                        </div>
+                        <div class="card-body">
+                            <div class="chart-container">
+                                <canvas id="monthlySalesChart"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="col-lg-4">
+                    <div class="card">
+                        <div class="card-header">
+                            <h5 class="mb-0">توزیع مدل لباس</h5>
+                        </div>
+                        <div class="card-body">
+                            <div class="chart-container">
+                                <canvas id="dressModelChart"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Detailed Reports -->
+            <div class="row">
+                <div class="col-md-6">
+                    <div class="card">
+                        <div class="card-header d-flex justify-content-between align-items-center">
+                            <h5 class="mb-0">۱۰ مشتری برتر</h5>
+                            <span class="badge bg-primary">مجموع خرید</span>
+                        </div>
+                        <div class="card-body">
+                            <div class="table-responsive">
+                                <table class="table table-sm report-table">
+                                    <thead>
+                                        <tr>
+                                            <th>#</th>
+                                            <th>مشتری</th>
+                                            <th>تعداد سفارش</th>
+                                            <th>مجموع خرید</th>
+                                            <th>آخرین خرید</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr>
+                                            <td>۱</td>
+                                            <td>
+                                                <div class="d-flex align-items-center">
+                                                    <div class="customer-avatar me-2" style="width: 30px; height: 30px; font-size: 0.9rem;">ح</div>
+                                                    <span>حسین رضایی</span>
+                                                </div>
+                                            </td>
+                                            <td>۲۰</td>
+                                            <td>۴,۵۰۰,۰۰۰</td>
+                                            <td>۱۴۰۲/۱۰/۱۱</td>
+                                        </tr>
+                                        <tr>
+                                            <td>۲</td>
+                                            <td>
+                                                <div class="d-flex align-items-center">
+                                                    <div class="customer-avatar me-2" style="width: 30px; height: 30px; font-size: 0.9rem;">ع</div>
+                                                    <span>علی محمدی</span>
+                                                </div>
+                                            </td>
+                                            <td>۱۲</td>
+                                            <td>۲,۵۰۰,۰۰۰</td>
+                                            <td>۱۴۰۲/۱۰/۱۵</td>
+                                        </tr>
+                                        <tr>
+                                            <td>۳</td>
+                                            <td>
+                                                <div class="d-flex align-items-center">
+                                                    <div class="customer-avatar me-2" style="width: 30px; height: 30px; font-size: 0.9rem;">ر</div>
+                                                    <span>رضا احمدی</span>
+                                                </div>
+                                            </td>
+                                            <td>۱۵</td>
+                                            <td>۳,۲۰۰,۰۰۰</td>
+                                            <td>۱۴۰۲/۱۰/۱۳</td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="col-md-6">
+                    <div class="card">
+                        <div class="card-header d-flex justify-content-between align-items-center">
+                            <h5 class="mb-0">محصولات پر فروش</h5>
+                            <span class="badge bg-success">تعداد فروش</span>
+                        </div>
+                        <div class="card-body">
+                            <div class="table-responsive">
+                                <table class="table table-sm report-table">
+                                    <thead>
+                                        <tr>
+                                            <th>#</th>
+                                            <th>مدل لباس</th>
+                                            <th>تعداد فروش</th>
+                                            <th>درآمد</th>
+                                            <th>میانگین قیمت</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr>
+                                            <td>۱</td>
+                                            <td>افغانی سنتی</td>
+                                            <td>۴۵</td>
+                                            <td>۱۱,۲۵۰,۰۰۰</td>
+                                            <td>۲۵۰,۰۰۰</td>
+                                        </tr>
+                                        <tr>
+                                            <td>۲</td>
+                                            <td>کتی و شلوار</td>
+                                            <td>۳۲</td>
+                                            <td>۹,۶۰۰,۰۰۰</td>
+                                            <td>۳۰۰,۰۰۰</td>
+                                        </tr>
+                                        <tr>
+                                            <td>۳</td>
+                                            <td>مجلسی</td>
+                                            <td>۲۸</td>
+                                            <td>۸,۴۰۰,۰۰۰</td>
+                                            <td>۳۰۰,۰۰۰</td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Export Section -->
+            <div class="row mt-4">
+                <div class="col-12">
+                    <div class="card">
+                        <div class="card-header">
+                            <h5 class="mb-0">خروجی گزارش‌ها</h5>
+                        </div>
+                        <div class="card-body">
+                            <div class="row">
+                                <div class="col-md-8">
+                                    <h6>انتخاب نوع گزارش</h6>
+                                    <div class="row">
+                                        <div class="col-md-4 mb-3">
+                                            <div class="form-check">
+                                                <input class="form-check-input" type="checkbox" id="reportSales">
+                                                <label class="form-check-label" for="reportSales">
+                                                    گزارش فروش
+                                                </label>
+                                            </div>
+                                        </div>
+                                        <div class="col-md-4 mb-3">
+                                            <div class="form-check">
+                                                <input class="form-check-input" type="checkbox" id="reportCustomers">
+                                                <label class="form-check-label" for="reportCustomers">
+                                                    گزارش مشتریان
+                                                </label>
+                                            </div>
+                                        </div>
+                                        <div class="col-md-4 mb-3">
+                                            <div class="form-check">
+                                                <input class="form-check-input" type="checkbox" id="reportInventory">
+                                                <label class="form-check-label" for="reportInventory">
+                                                    گزارش انبار
+                                                </label>
+                                            </div>
+                                        </div>
+                                        <div class="col-md-4 mb-3">
+                                            <div class="form-check">
+                                                <input class="form-check-input" type="checkbox" id="reportFinancial">
+                                                <label class="form-check-label" for="reportFinancial">
+                                                    گزارش مالی
+                                                </label>
+                                            </div>
+                                        </div>
+                                        <div class="col-md-4 mb-3">
+                                            <div class="form-check">
+                                                <input class="form-check-input" type="checkbox" id="reportOrders">
+                                                <label class="form-check-label" for="reportOrders">
+                                                    گزارش سفارشات
+                                                </label>
+                                            </div>
+                                        </div>
+                                        <div class="col-md-4 mb-3">
+                                            <div class="form-check">
+                                                <input class="form-check-input" type="checkbox" id="reportAll">
+                                                <label class="form-check-label" for="reportAll">
+                                                    همه گزارش‌ها
+                                                </label>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-md-4">
+                                    <h6>فرمت خروجی</h6>
+                                    <div class="export-options">
+                                        <button class="btn btn-outline-primary" onclick="exportReport('pdf')">
+                                            <i class="fas fa-file-pdf me-2"></i> PDF
+                                        </button>
+                                        <button class="btn btn-outline-success" onclick="exportReport('excel')">
+                                            <i class="fas fa-file-excel me-2"></i> Excel
+                                        </button>
+                                        <button class="btn btn-outline-secondary" onclick="printReport()">
+                                            <i class="fas fa-print me-2"></i> چاپ
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Performance Metrics -->
+            <div class="row mt-4">
+                <div class="col-12">
+                    <div class="card">
+                        <div class="card-header">
+                            <h5 class="mb-0">معیارهای عملکرد کارگاه</h5>
+                        </div>
+                        <div class="card-body">
+                            <div class="row">
+                                <div class="col-md-3">
+                                    <div class="text-center">
+                                        <div class="display-4 text-primary">۹۵٪</div>
+                                        <h6>رضایت مشتری</h6>
+                                        <small class="text-muted">بر اساس نظرسنجی</small>
+                                    </div>
+                                </div>
+                                <div class="col-md-3">
+                                    <div class="text-center">
+                                        <div class="display-4 text-success">۲.۵</div>
+                                        <h6>میانگین روزهای تحویل</h6>
+                                        <small class="text-muted">از ثبت سفارش</small>
+                                    </div>
+                                </div>
+                                <div class="col-md-3">
+                                    <div class="text-center">
+                                        <div class="display-4 text-warning">۸۷٪</div>
+                                        <h6>نرخ تکمیل سفارش</h6>
+                                        <small class="text-muted">در موعد مقرر</small>
+                                    </div>
+                                </div>
+                                <div class="col-md-3">
+                                    <div class="text-center">
+                                        <div class="display-4 text-info">۴۲</div>
+                                        <h6>سفارشات فعال</h6>
+                                        <small class="text-muted">در حال انجام</small>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
+    <script src="https://cdn.jsdelivr.net/npm/flatpickr/dist/l10n/fa.js"></script>
+    <script src="script.js"></script>
+    
+    <script>
+        $(document).ready(function() {
+            // Initialize Persian Datepicker
+            flatpickr("#dateRange", {
+                mode: "range",
+                locale: "fa",
+                altInput: true,
+                altFormat: "Y/m/d",
+                dateFormat: "Y/m/d",
+            });
+            
+            // Filter buttons active state
+            $('.filter-btn-group .btn').click(function() {
+                $('.filter-btn-group .btn').removeClass('active');
+                $(this).addClass('active');
+            });
+            
+            // Initialize Charts
+            const monthlySalesCtx = document.getElementById('monthlySalesChart').getContext('2d');
+            new Chart(monthlySalesCtx, {
+                type: 'bar',
+                data: {
+                    labels: ['فروردین', 'اردیبهشت', 'خرداد', 'تیر', 'مرداد', 'شهریور', 'مهر', 'آبان', 'آذر', 'دی', 'بهمن', 'اسفند'],
+                    datasets: [{
+                        label: 'درآمد (میلیون افغانی)',
+                        data: [8, 10, 12, 11, 13.5, 14.2, 15.8, 14.8, 15.2, 16, 16.5, 18],
+                        backgroundColor: 'rgba(67, 97, 238, 0.7)',
+                        borderColor: '#4361ee',
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: {
+                        legend: {
+                            position: 'top',
+                            rtl: true
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            ticks: {
+                                callback: function(value) {
+                                    return value + 'M';
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+            
+            const dressModelCtx = document.getElementById('dressModelChart').getContext('2d');
+            new Chart(dressModelCtx, {
+                type: 'pie',
+                data: {
+                    labels: ['افغانی سنتی', 'افغانی مدرن', 'کتی و شلوار', 'مجلسی', 'غربی', 'سایر'],
+                    datasets: [{
+                        data: [35, 25, 15, 12, 8, 5],
+                        backgroundColor: [
+                            '#4361ee',
+                            '#3a0ca3',
+                            '#4cc9f0',
+                            '#f72585',
+                            '#7209b7',
+                            '#f8961e'
+                        ]
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: {
+                        legend: {
+                            position: 'left',
+                            rtl: true
+                        }
+                    }
+                }
+            });
+            
+            // Export functions
+            window.exportReport = function(format) {
+                let message = '';
+                switch(format) {
+                    case 'pdf':
+                        message = 'گزارش PDF در حال آماده‌سازی است...';
+                        break;
+                    case 'excel':
+                        message = 'گزارش Excel در حال دانلود است...';
+                        break;
+                }
+                showToast(message, 'info');
+                
+                // Simulate download
+                setTimeout(() => {
+                    showToast('گزارش با موفقیت دانلود شد', 'success');
+                }, 2000);
+            };
+            
+            window.printReport = function() {
+                const printContent = `
+                    <div style="font-family: Vazirmatn, sans-serif; padding: 20px;">
+                        <h2 style="text-align: center; margin-bottom: 30px;">گزارش سیستم مدیریت خیاطی</h2>
+                        <p style="text-align: center;">تاریخ: ${new Date().toLocaleDateString('fa-IR')}</p>
+                        
+                        <h3 style="margin-top: 30px;">آمار کلی</h3>
+                        <table style="width: 100%; border-collapse: collapse; margin: 20px 0;">
+                            <tr>
+                                <td style="border: 1px solid #ddd; padding: 10px;">سفارشات امروز</td>
+                                <td style="border: 1px solid #ddd; padding: 10px; font-weight: bold;">۲۴</td>
+                            </tr>
+                            <tr>
+                                <td style="border: 1px solid #ddd; padding: 10px;">درآمد امروز</td>
+                                <td style="border: 1px solid #ddd; padding: 10px; font-weight: bold;">۱,۲۵۰,۰۰۰ افغانی</td>
+                            </tr>
+                            <tr>
+                                <td style="border: 1px solid #ddd; padding: 10px;">مشتریان جدید</td>
+                                <td style="border: 1px solid #ddd; padding: 10px; font-weight: bold;">۸ نفر</td>
+                            </tr>
+                        </table>
+                        
+                        <div style="margin-top: 50px; text-align: center;">
+                            <p>تهیه شده توسط سیستم مدیریت خیاطی</p>
+                            <p>امضاء: _______________</p>
+                        </div>
+                    </div>
+                `;
+                
+                const printWindow = window.open('', '_blank');
+                printWindow.document.write(printContent);
+                printWindow.document.close();
+                printWindow.print();
+            };
+            
+            // Check all reports
+            $('#reportAll').change(function() {
+                const isChecked = $(this).is(':checked');
+                $('input[type="checkbox"]').not(this).prop('checked', isChecked);
+            });
+        });
+        
+        function showDailyReport() {
+            const modalContent = `
+                <div class="modal fade" id="dailyReportModal" tabindex="-1">
+                    <div class="modal-dialog modal-xl">
+                        <div class="modal-content">
+                            <div class="modal-header">
+                                <h5 class="modal-title">گزارش روزانه ${new Date().toLocaleDateString('fa-IR')}</h5>
+                                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                            </div>
+                            <div class="modal-body">
+                                <div class="row">
+                                    <div class="col-md-6">
+                                        <h6>سفارشات امروز</h6>
+                                        <p>تعداد: ۲۴ سفارش</p>
+                                        <p>درآمد: ۱,۲۵۰,۰۰۰ افغانی</p>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <h6>هزینه‌های امروز</h6>
+                                        <p>مواد اولیه: ۴۲۰,۰۰۰ افغانی</p>
+                                        <p>سایر هزینه‌ها: ۱۸۰,۰۰۰ افغانی</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+            
+            $('body').append(modalContent);
+            $('#dailyReportModal').modal('show');
+        }
+    </script>
+</body>
+</html>

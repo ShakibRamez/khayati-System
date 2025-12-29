@@ -1,0 +1,838 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>پشتیبان‌گیری - سیستم مدیریت خیاطی</title>
+    
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.rtl.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.datatables.net/1.13.4/css/dataTables.bootstrap5.min.css">
+    <link rel="stylesheet" href="styles.css">
+    
+    <style>
+        .backup-card {
+            border: 2px solid #dee2e6;
+            border-radius: 10px;
+            padding: 20px;
+            margin-bottom: 20px;
+            transition: all 0.3s;
+        }
+        
+        .backup-card:hover {
+            border-color: var(--primary-color);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+        
+        .backup-status {
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            font-weight: 500;
+        }
+        
+        .status-completed { background-color: #d4edda; color: #155724; }
+        .status-failed { background-color: #f8d7da; color: #721c24; }
+        .status-running { background-color: #d1ecf1; color: #0c5460; }
+        .status-scheduled { background-color: #fff3cd; color: #856404; }
+        
+        .backup-icon {
+            width: 60px;
+            height: 60px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.8rem;
+            margin-bottom: 15px;
+        }
+        
+        .size-badge {
+            background-color: #e9ecef;
+            padding: 3px 8px;
+            border-radius: 5px;
+            font-size: 0.85rem;
+        }
+        
+        .progress-thin {
+            height: 8px;
+            border-radius: 4px;
+            margin-top: 10px;
+        }
+        
+        .backup-actions {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        
+        .schedule-card {
+            background-color: #f8f9fa;
+            border-radius: 10px;
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+        
+        .storage-info {
+            background: linear-gradient(135deg, #4361ee 0%, #3a0ca3 100%);
+            color: white;
+            border-radius: 10px;
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+        
+        .auto-backup-settings {
+            background-color: #fff;
+            border: 1px solid #dee2e6;
+            border-radius: 10px;
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+    </style>
+</head>
+<body>
+    <nav id="sidebar" class="sidebar">
+        <div class="sidebar-header">
+            <h3><i class="fas fa-cut"></i> مدیریت خیاطی</h3>
+            <strong><i class="fas fa-cut"></i></strong>
+        </div>
+
+        <ul class="list-unstyled components">
+            <li>
+                <a href="index.html">
+                    <i class="fas fa-tachometer-alt"></i> داشبورد
+                </a>
+            </li>
+            <li>
+                <a href="customers.html">
+                    <i class="fas fa-users"></i> مشتریان
+                </a>
+            </li>
+            <li>
+                <a href="orders.html">
+                    <i class="fas fa-shopping-bag"></i> سفارشات
+                </a>
+            </li>
+            <li>
+                <a href="measurements.html">
+                    <i class="fas fa-ruler-combined"></i> اندازه‌گیری‌ها
+                </a>
+            </li>
+            <li>
+                <a href="inventory.html">
+                    <i class="fas fa-warehouse"></i> مدیریت انبار
+                </a>
+            </li>
+            <li>
+                <a href="transactions.html">
+                    <i class="fas fa-calculator"></i> حسابداری
+                </a>
+            </li>
+            <li>
+                <a href="reports.html">
+                    <i class="fas fa-chart-bar"></i> گزارش‌ها
+                </a>
+            </li>
+            <li class="active">
+                <a href="#backupSubmenu" data-bs-toggle="collapse" aria-expanded="true" class="dropdown-toggle">
+                    <i class="fas fa-database"></i> پشتیبان‌گیری
+                </a>
+                <ul class="collapse show list-unstyled" id="backupSubmenu">
+                    <li><a href="backups.html" class="active"><i class="fas fa-history"></i> مدیریت پشتیبان‌ها</a></li>
+                    <li><a href="#scheduleModal" data-bs-toggle="modal"><i class="fas fa-calendar-alt"></i> زمان‌بندی</a></li>
+                    <li><a href="#restoreModal" data-bs-toggle="modal"><i class="fas fa-redo"></i> بازیابی</a></li>
+                </ul>
+            </li>
+            <li>
+                <a href="login.html" class="logout-btn">
+                    <i class="fas fa-sign-out-alt"></i> خروج
+                </a>
+            </li>
+        </ul>
+    </nav>
+
+    <div class="main-content">
+        <nav class="navbar navbar-expand-lg navbar-dark bg-primary fixed-top">
+            <div class="container-fluid">
+                <button type="button" id="sidebarCollapse" class="btn btn-light">
+                    <i class="fas fa-bars"></i>
+                </button>
+                
+                <div class="navbar-brand mx-auto">
+                    <h4 class="mb-0"><i class="fas fa-database"></i> مدیریت پشتیبان‌گیری</h4>
+                </div>
+                
+                <div class="d-flex align-items-center">
+                    <div class="dropdown me-3">
+                        <button class="btn btn-light dropdown-toggle" type="button" data-bs-toggle="dropdown">
+                            <i class="fas fa-user-circle me-2"></i> ادمین سیستم
+                        </button>
+                        <ul class="dropdown-menu">
+                            <li><a class="dropdown-item" href="#"><i class="fas fa-user me-2"></i> پروفایل</a></li>
+                            <li><a class="dropdown-item" href="#"><i class="fas fa-cog me-2"></i> تنظیمات</a></li>
+                            <li><hr class="dropdown-divider"></li>
+                            <li><a class="dropdown-item text-danger" href="login.html"><i class="fas fa-sign-out-alt me-2"></i> خروج</a></li>
+                        </ul>
+                    </div>
+                    <div id="persian-date" class="text-white"></div>
+                </div>
+            </div>
+        </nav>
+
+        <div class="container-fluid mt-5 pt-4">
+            <!-- Storage Information -->
+            <div class="storage-info">
+                <div class="row align-items-center">
+                    <div class="col-md-8">
+                        <h5 class="mb-2">وضعیت فضای ذخیره‌سازی</h5>
+                        <div class="d-flex align-items-center">
+                            <div class="progress flex-grow-1 me-3" style="height: 20px;">
+                                <div class="progress-bar bg-success" style="width: 65%"></div>
+                            </div>
+                            <div>
+                                <h4 class="mb-0">۶۵٪</h4>
+                            </div>
+                        </div>
+                        <div class="d-flex justify-content-between mt-2">
+                            <small>۴.۳ GB از ۶.۶ GB استفاده شده</small>
+                            <small>۲.۳ GB فضای خالی</small>
+                        </div>
+                    </div>
+                    <div class="col-md-4 text-start">
+                        <button class="btn btn-light" onclick="cleanOldBackups()">
+                            <i class="fas fa-broom me-2"></i> پاک‌سازی خودکار
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Auto Backup Settings -->
+            <div class="auto-backup-settings">
+                <div class="row align-items-center">
+                    <div class="col-md-8">
+                        <h5 class="mb-2">تنظیمات پشتیبان‌گیری خودکار</h5>
+                        <div class="form-check form-switch">
+                            <input class="form-check-input" type="checkbox" id="autoBackupSwitch" checked>
+                            <label class="form-check-label" for="autoBackupSwitch">
+                                پشتیبان‌گیری خودکار روزانه
+                            </label>
+                        </div>
+                        <small class="text-muted">هر روز ساعت ۲ بامداد پشتیبان تهیه می‌شود</small>
+                    </div>
+                    <div class="col-md-4 text-start">
+                        <button class="btn btn-primary" onclick="createBackupNow()">
+                            <i class="fas fa-plus-circle me-2"></i> پشتیبان‌گیری دستی
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Quick Actions -->
+            <div class="row mb-4">
+                <div class="col-12">
+                    <div class="card">
+                        <div class="card-body">
+                            <div class="backup-actions">
+                                <button class="btn btn-primary" onclick="createBackupNow()">
+                                    <i class="fas fa-database me-2"></i> ایجاد پشتیبان جدید
+                                </button>
+                                <button class="btn btn-outline-primary" data-bs-toggle="modal" data-bs-target="#scheduleModal">
+                                    <i class="fas fa-calendar-alt me-2"></i> زمان‌بندی پشتیبان
+                                </button>
+                                <button class="btn btn-outline-success" data-bs-toggle="modal" data-bs-target="#restoreModal">
+                                    <i class="fas fa-redo me-2"></i> بازیابی از پشتیبان
+                                </button>
+                                <button class="btn btn-outline-warning" onclick="testBackup()">
+                                    <i class="fas fa-vial me-2"></i> تست یکپارچگی
+                                </button>
+                                <button class="btn btn-outline-danger" onclick="cleanOldBackups()">
+                                    <i class="fas fa-trash me-2"></i> حذف پشتیبان‌های قدیمی
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Recent Backups -->
+            <div class="row">
+                <div class="col-lg-4 col-md-6">
+                    <div class="backup-card">
+                        <div class="backup-icon bg-primary text-white">
+                            <i class="fas fa-database"></i>
+                        </div>
+                        <h6>پشتیبان کامل سیستم</h6>
+                        <p class="text-muted mb-2">تاریخ: ۱۴۰۲/۱۰/۱۵ - ۰۲:۰۰</p>
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <span class="backup-status status-completed">تکمیل شده</span>
+                            <span class="size-badge">۱.۲ GB</span>
+                        </div>
+                        <p class="mb-3">شامل تمام دیتابیس و فایل‌های سیستمی</p>
+                        <div class="d-flex gap-2">
+                            <button class="btn btn-sm btn-outline-primary" onclick="downloadBackup(1)">
+                                <i class="fas fa-download"></i>
+                            </button>
+                            <button class="btn btn-sm btn-outline-success" onclick="restoreBackup(1)">
+                                <i class="fas fa-redo"></i>
+                            </button>
+                            <button class="btn btn-sm btn-outline-danger" onclick="deleteBackup(1)">
+                                <i class="fas fa-trash"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="col-lg-4 col-md-6">
+                    <div class="backup-card">
+                        <div class="backup-icon bg-success text-white">
+                            <i class="fas fa-file-export"></i>
+                        </div>
+                        <h6>پشتیبان دیتابیس</h6>
+                        <p class="text-muted mb-2">تاریخ: ۱۴۰۲/۱۰/۱۴ - ۰۲:۰۰</p>
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <span class="backup-status status-completed">تکمیل شده</span>
+                            <span class="size-badge">۸۵۰ MB</span>
+                        </div>
+                        <p class="mb-3">فقط دیتابیس (بدون فایل‌های سیستمی)</p>
+                        <div class="d-flex gap-2">
+                            <button class="btn btn-sm btn-outline-primary" onclick="downloadBackup(2)">
+                                <i class="fas fa-download"></i>
+                            </button>
+                            <button class="btn btn-sm btn-outline-success">
+                                <i class="fas fa-redo"></i>
+                            </button>
+                            <button class="btn btn-sm btn-outline-danger">
+                                <i class="fas fa-trash"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="col-lg-4 col-md-6">
+                    <div class="backup-card">
+                        <div class="backup-icon bg-warning text-white">
+                            <i class="fas fa-spinner fa-spin"></i>
+                        </div>
+                        <h6>پشتیبان در حال اجرا</h6>
+                        <p class="text-muted mb-2">شروع: ۱۴۰۲/۱۰/۱۵ - ۱۰:۳۰</p>
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <span class="backup-status status-running">در حال اجرا</span>
+                            <span class="size-badge">...</span>
+                        </div>
+                        <div class="progress progress-thin">
+                            <div class="progress-bar progress-bar-striped progress-bar-animated" style="width: 65%"></div>
+                        </div>
+                        <p class="mb-3 mt-2">۶۵٪ تکمیل شده</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Backup History Table -->
+            <div class="card mt-4">
+                <div class="card-header bg-white d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0">تاریخچه پشتیبان‌گیری</h5>
+                    <div class="d-flex">
+                        <div class="dropdown me-2">
+                            <button class="btn btn-sm btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown">
+                                فیلتر وضعیت
+                            </button>
+                            <ul class="dropdown-menu">
+                                <li><a class="dropdown-item" href="#">همه</a></li>
+                                <li><a class="dropdown-item" href="#">تکمیل شده</a></li>
+                                <li><a class="dropdown-item" href="#">ناموفق</a></li>
+                                <li><a class="dropdown-item" href="#">در حال اجرا</a></li>
+                            </ul>
+                        </div>
+                        <div class="dropdown">
+                            <button class="btn btn-sm btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown">
+                                فیلتر نوع
+                            </button>
+                            <ul class="dropdown-menu">
+                                <li><a class="dropdown-item" href="#">همه</a></li>
+                                <li><a class="dropdown-item" href="#">کامل</a></li>
+                                <li><a class="dropdown-item" href="#">دیتابیس</a></li>
+                                <li><a class="dropdown-item" href="#">فایل‌ها</a></li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-hover" id="backupHistoryTable">
+                            <thead>
+                                <tr>
+                                    <th>نام فایل</th>
+                                    <th>نوع</th>
+                                    <th>تاریخ ایجاد</th>
+                                    <th>حجم</th>
+                                    <th>وضعیت</th>
+                                    <th>عملیات</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td>
+                                        <i class="fas fa-file-archive me-2 text-primary"></i>
+                                        <strong>backup_20231015_0200.zip</strong>
+                                    </td>
+                                    <td><span class="badge bg-primary">کامل</span></td>
+                                    <td>۱۴۰۲/۱۰/۱۵ - ۰۲:۰۰</td>
+                                    <td>۱.۲ GB</td>
+                                    <td><span class="backup-status status-completed">تکمیل شده</span></td>
+                                    <td>
+                                        <div class="btn-group btn-group-sm">
+                                            <button class="btn btn-outline-primary" onclick="downloadBackup(1)">
+                                                <i class="fas fa-download"></i>
+                                            </button>
+                                            <button class="btn btn-outline-success" data-bs-toggle="modal" data-bs-target="#restoreModal">
+                                                <i class="fas fa-redo"></i>
+                                            </button>
+                                            <button class="btn btn-outline-danger" onclick="deleteBackup(1)">
+                                                <i class="fas fa-trash"></i>
+                                            </button>
+                                        </div>
+                                    </td>
+                                </tr>
+                                
+                                <tr>
+                                    <td>
+                                        <i class="fas fa-database me-2 text-success"></i>
+                                        <strong>db_backup_20231014.sql</strong>
+                                    </td>
+                                    <td><span class="badge bg-success">دیتابیس</span></td>
+                                    <td>۱۴۰۲/۱۰/۱۴ - ۰۲:۰۰</td>
+                                    <td>۸۵۰ MB</td>
+                                    <td><span class="backup-status status-completed">تکمیل شده</span></td>
+                                    <td>
+                                        <div class="btn-group btn-group-sm">
+                                            <button class="btn btn-outline-primary" onclick="downloadBackup(2)">
+                                                <i class="fas fa-download"></i>
+                                            </button>
+                                            <button class="btn btn-outline-success">
+                                                <i class="fas fa-redo"></i>
+                                            </button>
+                                            <button class="btn btn-outline-danger">
+                                                <i class="fas fa-trash"></i>
+                                            </button>
+                                        </div>
+                                    </td>
+                                </tr>
+                                
+                                <tr>
+                                    <td>
+                                        <i class="fas fa-file-archive me-2 text-danger"></i>
+                                        <strong>backup_20231013_0200.zip</strong>
+                                    </td>
+                                    <td><span class="badge bg-primary">کامل</span></td>
+                                    <td>۱۴۰۲/۱۰/۱۳ - ۰۲:۰۰</td>
+                                    <td>۱.۱ GB</td>
+                                    <td><span class="backup-status status-failed">ناموفق</span></td>
+                                    <td>
+                                        <div class="btn-group btn-group-sm">
+                                            <button class="btn btn-outline-primary" disabled>
+                                                <i class="fas fa-download"></i>
+                                            </button>
+                                            <button class="btn btn-outline-secondary" onclick="viewBackupLog(3)">
+                                                <i class="fas fa-info-circle"></i>
+                                            </button>
+                                            <button class="btn btn-outline-danger">
+                                                <i class="fas fa-trash"></i>
+                                            </button>
+                                        </div>
+                                    </td>
+                                </tr>
+                                
+                                <tr>
+                                    <td>
+                                        <i class="fas fa-file-archive me-2 text-primary"></i>
+                                        <strong>backup_20231012_0200.zip</strong>
+                                    </td>
+                                    <td><span class="badge bg-primary">کامل</span></td>
+                                    <td>۱۴۰۲/۱۰/۱۲ - ۰۲:۰۰</td>
+                                    <td>۱.۱۵ GB</td>
+                                    <td><span class="backup-status status-completed">تکمیل شده</span></td>
+                                    <td>
+                                        <div class="btn-group btn-group-sm">
+                                            <button class="btn btn-outline-primary">
+                                                <i class="fas fa-download"></i>
+                                            </button>
+                                            <button class="btn btn-outline-success">
+                                                <i class="fas fa-redo"></i>
+                                            </button>
+                                            <button class="btn btn-outline-danger">
+                                                <i class="fas fa-trash"></i>
+                                            </button>
+                                        </div>
+                                    </td>
+                                </tr>
+                                
+                                <tr>
+                                    <td>
+                                        <i class="fas fa-database me-2 text-success"></i>
+                                        <strong>db_backup_20231011.sql</strong>
+                                    </td>
+                                    <td><span class="badge bg-success">دیتابیس</span></td>
+                                    <td>۱۴۰۲/۱۰/۱۱ - ۰۲:۰۰</td>
+                                    <td>۸۲۰ MB</td>
+                                    <td><span class="backup-status status-completed">تکمیل شده</span></td>
+                                    <td>
+                                        <div class="btn-group btn-group-sm">
+                                            <button class="btn btn-outline-primary">
+                                                <i class="fas fa-download"></i>
+                                            </button>
+                                            <button class="btn btn-outline-success">
+                                                <i class="fas fa-redo"></i>
+                                            </button>
+                                            <button class="btn btn-outline-danger">
+                                                <i class="fas fa-trash"></i>
+                                            </button>
+                                        </div>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Backup Statistics -->
+            <div class="row mt-4">
+                <div class="col-md-6">
+                    <div class="card">
+                        <div class="card-header">
+                            <h5 class="mb-0">آمار پشتیبان‌گیری</h5>
+                        </div>
+                        <div class="card-body">
+                            <div class="row text-center">
+                                <div class="col-4">
+                                    <div class="display-6 text-primary">۴۵</div>
+                                    <small>تعداد پشتیبان‌ها</small>
+                                </div>
+                                <div class="col-4">
+                                    <div class="display-6 text-success">۹۵٪</div>
+                                    <small>موفقیت آمیز</small>
+                                </div>
+                                <div class="col-4">
+                                    <div class="display-6 text-warning">۲</div>
+                                    <small>ناموفق</small>
+                                </div>
+                            </div>
+                            <hr>
+                            <div class="row">
+                                <div class="col-6">
+                                    <p><i class="fas fa-calendar-check me-2 text-success"></i> آخرین پشتیبان موفق</p>
+                                    <p class="ms-4">۱۴۰۲/۱۰/۱۵ - ۰۲:۰۰</p>
+                                </div>
+                                <div class="col-6">
+                                    <p><i class="fas fa-calendar-times me-2 text-danger"></i> آخرین پشتیبان ناموفق</p>
+                                    <p class="ms-4">۱۴۰۲/۱۰/۱۳ - ۰۲:۰۰</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="col-md-6">
+                    <div class="card">
+                        <div class="card-header">
+                            <h5 class="mb-0">اطلاعات ذخیره‌سازی</h5>
+                        </div>
+                        <div class="card-body">
+                            <div class="mb-3">
+                                <div class="d-flex justify-content-between mb-1">
+                                    <span>پشتیبان‌های فعال</span>
+                                    <span>۴.۳ GB</span>
+                                </div>
+                                <div class="progress" style="height: 10px;">
+                                    <div class="progress-bar bg-primary" style="width: 65%"></div>
+                                </div>
+                            </div>
+                            
+                            <div class="mb-3">
+                                <div class="d-flex justify-content-between mb-1">
+                                    <span>پشتیبان‌های آرشیو شده</span>
+                                    <span>۱.۸ GB</span>
+                                </div>
+                                <div class="progress" style="height: 10px;">
+                                    <div class="progress-bar bg-secondary" style="width: 27%"></div>
+                                </div>
+                            </div>
+                            
+                            <div class="mb-3">
+                                <div class="d-flex justify-content-between mb-1">
+                                    <span>فضای خالی</span>
+                                    <span>۲.۳ GB</span>
+                                </div>
+                                <div class="progress" style="height: 10px;">
+                                    <div class="progress-bar bg-success" style="width: 35%"></div>
+                                </div>
+                            </div>
+                            
+                            <div class="text-center mt-3">
+                                <button class="btn btn-sm btn-outline-danger" onclick="cleanOldBackups()">
+                                    <i class="fas fa-trash me-2"></i> حذف پشتیبان‌های قدیمی‌تر از ۳۰ روز
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Schedule Modal -->
+    <div class="modal fade" id="scheduleModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">زمان‌بندی پشتیبان‌گیری خودکار</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="scheduleForm">
+                        <div class="mb-3">
+                            <label class="form-label">فرکانس پشتیبان‌گیری</label>
+                            <select class="form-select">
+                                <option value="daily">روزانه</option>
+                                <option value="weekly">هفتگی</option>
+                                <option value="monthly">ماهانه</option>
+                            </select>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label class="form-label">ساعت پشتیبان‌گیری</label>
+                            <input type="time" class="form-control" value="02:00">
+                            <small class="text-muted">بهترین زمان: ساعات کم‌ترافیک شب</small>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label class="form-label">نوع پشتیبان</label>
+                            <select class="form-select">
+                                <option value="full">کامل (دیتابیس + فایل‌ها)</option>
+                                <option value="database">فقط دیتابیس</option>
+                            </select>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label class="form-label">ذخیره پشتیبان‌ها برای (روز)</label>
+                            <input type="number" class="form-control" value="30" min="7" max="365">
+                            <small class="text-muted">پشتیبان‌های قدیمی‌تر به صورت خودکار حذف می‌شوند</small>
+                        </div>
+                        
+                        <div class="mb-3 form-check">
+                            <input type="checkbox" class="form-check-input" id="notifyOnFail">
+                            <label class="form-check-label" for="notifyOnFail">
+                                اطلاع‌رسانی در صورت عدم موفقیت
+                            </label>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">انصراف</button>
+                    <button type="button" class="btn btn-primary" onclick="saveSchedule()">ذخیره تنظیمات</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Restore Modal -->
+    <div class="modal fade" id="restoreModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">بازیابی از پشتیبان</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="alert alert-warning">
+                        <i class="fas fa-exclamation-triangle me-2"></i>
+                        توجه: بازیابی اطلاعات باعث جایگزینی اطلاعات فعلی خواهد شد.
+                    </div>
+                    
+                    <form id="restoreForm">
+                        <div class="mb-3">
+                            <label class="form-label">انتخاب پشتیبان</label>
+                            <select class="form-select">
+                                <option value="">انتخاب کنید...</option>
+                                <option value="1">backup_20231015_0200.zip (۱۴۰۲/۱۰/۱۵)</option>
+                                <option value="2">db_backup_20231014.sql (۱۴۰۲/۱۰/۱۴)</option>
+                                <option value="3">backup_20231012_0200.zip (۱۴۰۲/۱۰/۱۲)</option>
+                            </select>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label class="form-label">نوع بازیابی</label>
+                            <select class="form-select">
+                                <option value="full">بازیابی کامل</option>
+                                <option value="database">فقط دیتابیس</option>
+                                <option value="custom">انتخابی</option>
+                            </select>
+                        </div>
+                        
+                        <div class="mb-3 form-check">
+                            <input type="checkbox" class="form-check-input" id="backupBeforeRestore" checked>
+                            <label class="form-check-label" for="backupBeforeRestore">
+                                ایجاد پشتیبان از اطلاعات فعلی قبل از بازیابی
+                            </label>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label class="form-label">رمز ورود برای تایید</label>
+                            <input type="password" class="form-control" placeholder="رمز عبور خود را وارد کنید">
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">انصراف</button>
+                    <button type="button" class="btn btn-danger" onclick="confirmRestore()">شروع بازیابی</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.datatables.net/1.13.4/js/jquery.dataTables.min.js"></script>
+    <script src="script.js"></script>
+    
+    <script>
+        $(document).ready(function() {
+            $('#backupHistoryTable').DataTable({
+                language: {
+                    url: '//cdn.datatables.net/plug-ins/1.13.4/i18n/fa.json'
+                },
+                pageLength: 10,
+                order: [[2, 'desc']]
+            });
+        });
+        
+        function createBackupNow() {
+            showToast('در حال ایجاد پشتیبان...', 'info');
+            
+            // Simulate backup process
+            setTimeout(() => {
+                showToast('پشتیبان با موفقیت ایجاد شد', 'success');
+                
+                // Add new backup to table
+                const table = $('#backupHistoryTable').DataTable();
+                const now = new Date();
+                const dateStr = now.toLocaleDateString('fa-IR') + ' - ' + now.toLocaleTimeString('fa-IR').slice(0,5);
+                
+                table.row.add([
+                    `<i class="fas fa-file-archive me-2 text-primary"></i><strong>backup_${now.getTime()}.zip</strong>`,
+                    '<span class="badge bg-primary">کامل</span>',
+                    dateStr,
+                    '۱.۲۵ GB',
+                    '<span class="backup-status status-completed">تکمیل شده</span>',
+                    `<div class="btn-group btn-group-sm">
+                        <button class="btn btn-outline-primary" onclick="downloadBackup('new')">
+                            <i class="fas fa-download"></i>
+                        </button>
+                        <button class="btn btn-outline-success">
+                            <i class="fas fa-redo"></i>
+                        </button>
+                        <button class="btn btn-outline-danger">
+                            <i class="fas fa-trash"></i>
+                        </button>
+                    </div>`
+                ]).draw();
+            }, 3000);
+        }
+        
+        function downloadBackup(id) {
+            showToast('در حال دانلود پشتیبان...', 'info');
+            
+            // Simulate download
+            setTimeout(() => {
+                showToast('دانلود با موفقیت انجام شد', 'success');
+                
+                // Create download link
+                const blob = new Blob(['This is a simulated backup file'], { type: 'application/zip' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `backup_${id}_${new Date().getTime()}.zip`;
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+            }, 1000);
+        }
+        
+        function deleteBackup(id) {
+            if (confirm('آیا از حذف این پشتیبان مطمئن هستید؟ این عمل قابل بازگشت نیست.')) {
+                showToast('پشتیبان با موفقیت حذف شد', 'success');
+            }
+        }
+        
+        function restoreBackup(id) {
+            $('#restoreModal').modal('show');
+        }
+        
+        function cleanOldBackups() {
+            if (confirm('آیا از حذف پشتیبان‌های قدیمی‌تر از ۳۰ روز مطمئن هستید؟')) {
+                showToast('در حال پاک‌سازی پشتیبان‌های قدیمی...', 'info');
+                
+                setTimeout(() => {
+                    showToast('پاک‌سازی با موفقیت انجام شد', 'success');
+                }, 2000);
+            }
+        }
+        
+        function testBackup() {
+            showToast('در حال تست یکپارچگی پشتیبان‌ها...', 'info');
+            
+            setTimeout(() => {
+                showToast('همه پشتیبان‌ها سالم و قابل استفاده هستند', 'success');
+            }, 1500);
+        }
+        
+        function saveSchedule() {
+            showToast('تنظیمات زمان‌بندی ذخیره شد', 'success');
+            $('#scheduleModal').modal('hide');
+        }
+        
+        function confirmRestore() {
+            if (confirm('⚠️ هشدار: بازیابی اطلاعات باعث از بین رفتن اطلاعات فعلی می‌شود. آیا مطمئن هستید؟')) {
+                showToast('در حال بازیابی اطلاعات...', 'warning');
+                
+                setTimeout(() => {
+                    showToast('بازیابی با موفقیت انجام شد. سیستم مجدداً راه‌اندازی می‌شود.', 'success');
+                    
+                    setTimeout(() => {
+                        window.location.href = 'index.html';
+                    }, 2000);
+                }, 3000);
+            }
+        }
+        
+        function viewBackupLog(id) {
+            const logContent = `
+                <div class="modal fade" id="logModal${id}" tabindex="-1">
+                    <div class="modal-dialog modal-lg">
+                        <div class="modal-content">
+                            <div class="modal-header">
+                                <h5 class="modal-title">لاگ پشتیبان #${id}</h5>
+                                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                            </div>
+                            <div class="modal-body">
+                                <pre style="background: #f8f9fa; padding: 15px; border-radius: 5px; max-height: 400px; overflow-y: auto;">
+[1402/10/13 02:00:01] شروع پشتیبان‌گیری
+[1402/10/13 02:00:05] پشتیبان‌گیری دیتابیس آغاز شد
+[1402/10/13 02:02:30] خطا: فضای دیسک کافی نیست
+[1402/10/13 02:02:31] پشتیبان‌گیری متوقف شد
+[1402/10/13 02:02:32] وضعیت: ناموفق
+                                </pre>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+            
+            $('body').append(logContent);
+            $(`#logModal${id}`).modal('show');
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,842 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>مدیریت انبار - سیستم خیاطی</title>
+    
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.rtl.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.datatables.net/1.13.4/css/dataTables.bootstrap5.min.css">
+    <link rel="stylesheet" href="styles.css">
+    
+    <style>
+        .inventory-card {
+            border-radius: 10px;
+            padding: 15px;
+            margin-bottom: 15px;
+            transition: all 0.3s;
+        }
+        
+        .inventory-card.low-stock {
+            border-right: 4px solid #dc3545;
+            background-color: #fff5f5;
+        }
+        
+        .inventory-card.medium-stock {
+            border-right: 4px solid #ffc107;
+            background-color: #fff9e6;
+        }
+        
+        .inventory-card.high-stock {
+            border-right: 4px solid #28a745;
+            background-color: #f0fff4;
+        }
+        
+        .stock-level {
+            font-weight: bold;
+            font-size: 1.2rem;
+        }
+        
+        .stock-level.low { color: #dc3545; }
+        .stock-level.medium { color: #ffc107; }
+        .stock-level.high { color: #28a745; }
+        
+        .progress-thin {
+            height: 6px;
+            margin-top: 5px;
+        }
+        
+        .category-icon {
+            width: 40px;
+            height: 40px;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 1.2rem;
+        }
+        
+        .category-fabric { background: linear-gradient(135deg, #4361ee 0%, #3a0ca3 100%); }
+        .category-thread { background: linear-gradient(135deg, #f72585 0%, #b5179e 100%); }
+        .category-button { background: linear-gradient(135deg, #4cc9f0 0%, #4895ef 100%); }
+        .category-zipper { background: linear-gradient(135deg, #7209b7 0%, #560bad 100%); }
+        .category-other { background: linear-gradient(135deg, #f8961e 0%, #f3722c 100%); }
+        
+        .color-badge {
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            display: inline-block;
+            margin-left: 5px;
+            border: 1px solid #dee2e6;
+        }
+        
+        .expiry-warning {
+            background-color: #fff3cd;
+            border-radius: 5px;
+            padding: 5px 10px;
+            font-size: 0.85rem;
+        }
+    </style>
+</head>
+<body>
+    <nav id="sidebar" class="sidebar">
+        <div class="sidebar-header">
+            <h3><i class="fas fa-cut"></i> مدیریت خیاطی</h3>
+            <strong><i class="fas fa-cut"></i></strong>
+        </div>
+
+        <ul class="list-unstyled components">
+            <li>
+                <a href="index.html">
+                    <i class="fas fa-tachometer-alt"></i> داشبورد
+                </a>
+            </li>
+            <li>
+                <a href="customers.html">
+                    <i class="fas fa-users"></i> مشتریان
+                </a>
+            </li>
+            <li>
+                <a href="orders.html">
+                    <i class="fas fa-shopping-bag"></i> سفارشات
+                </a>
+            </li>
+            <li>
+                <a href="measurements.html">
+                    <i class="fas fa-ruler-combined"></i> اندازه‌گیری‌ها
+                </a>
+            </li>
+            <li class="active">
+                <a href="#inventorySubmenu" data-bs-toggle="collapse" aria-expanded="true" class="dropdown-toggle">
+                    <i class="fas fa-warehouse"></i> مدیریت انبار
+                </a>
+                <ul class="collapse show list-unstyled" id="inventorySubmenu">
+                    <li><a href="inventory.html" class="active"><i class="fas fa-boxes"></i> موجودی انبار</a></li>
+                    <li><a href="#addItemModal" data-bs-toggle="modal"><i class="fas fa-plus"></i> اضافه کردن کالا</a></li>
+                    <li><a href="#transferModal" data-bs-toggle="modal"><i class="fas fa-exchange-alt"></i> انتقال انبار</a></li>
+                </ul>
+            </li>
+            <li>
+                <a href="transactions.html">
+                    <i class="fas fa-calculator"></i> حسابداری
+                </a>
+            </li>
+            <li>
+                <a href="reports.html">
+                    <i class="fas fa-chart-bar"></i> گزارش‌ها
+                </a>
+            </li>
+            <li>
+                <a href="backups.html">
+                    <i class="fas fa-database"></i> پشتیبان‌گیری
+                </a>
+            </li>
+            <li>
+                <a href="login.html" class="logout-btn">
+                    <i class="fas fa-sign-out-alt"></i> خروج
+                </a>
+            </li>
+        </ul>
+    </nav>
+
+    <div class="main-content">
+        <nav class="navbar navbar-expand-lg navbar-dark bg-primary fixed-top">
+            <div class="container-fluid">
+                <button type="button" id="sidebarCollapse" class="btn btn-light">
+                    <i class="fas fa-bars"></i>
+                </button>
+                
+                <div class="navbar-brand mx-auto">
+                    <h4 class="mb-0"><i class="fas fa-warehouse"></i> مدیریت انبار</h4>
+                </div>
+                
+                <div class="d-flex align-items-center">
+                    <div class="dropdown me-3">
+                        <button class="btn btn-light dropdown-toggle" type="button" data-bs-toggle="dropdown">
+                            <i class="fas fa-user-circle me-2"></i> ادمین سیستم
+                        </button>
+                        <ul class="dropdown-menu">
+                            <li><a class="dropdown-item" href="#"><i class="fas fa-user me-2"></i> پروفایل</a></li>
+                            <li><a class="dropdown-item" href="#"><i class="fas fa-cog me-2"></i> تنظیمات</a></li>
+                            <li><hr class="dropdown-divider"></li>
+                            <li><a class="dropdown-item text-danger" href="login.html"><i class="fas fa-sign-out-alt me-2"></i> خروج</a></li>
+                        </ul>
+                    </div>
+                    <div id="persian-date" class="text-white"></div>
+                </div>
+            </div>
+        </nav>
+
+        <div class="container-fluid mt-5 pt-4">
+            <!-- Inventory Stats -->
+            <div class="row mb-4">
+                <div class="col-xl-2 col-md-4 col-6">
+                    <div class="card stat-card bg-primary text-white">
+                        <div class="card-body text-center py-3">
+                            <h5 class="mb-1">۴۵</h5>
+                            <small>انواع کالا</small>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-xl-2 col-md-4 col-6">
+                    <div class="card stat-card bg-warning text-dark">
+                        <div class="card-body text-center py-3">
+                            <h5 class="mb-1">۱۲</h5>
+                            <small>موجودی کم</small>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-xl-2 col-md-4 col-6">
+                    <div class="card stat-card bg-success text-white">
+                        <div class="card-body text-center py-3">
+                            <h5 class="mb-1">۱۲۰</h5>
+                            <small>متر پارچه</small>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-xl-2 col-md-4 col-6">
+                    <div class="card stat-card bg-info text-white">
+                        <div class="card-body text-center py-3">
+                            <h5 class="mb-1">۳.۲M</h5>
+                            <small>ارزش کل</small>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-xl-2 col-md-4 col-6">
+                    <div class="card stat-card bg-danger text-white">
+                        <div class="card-body text-center py-3">
+                            <h5 class="mb-1">۵</h5>
+                            <small>در حال اتمام</small>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-xl-2 col-md-4 col-6">
+                    <div class="card stat-card bg-secondary text-white">
+                        <div class="card-body text-center py-3">
+                            <h5 class="mb-1">۲۸</h5>
+                            <small>سفارش خرید</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Quick Actions -->
+            <div class="row mb-4">
+                <div class="col-md-8">
+                    <div class="d-flex flex-wrap gap-2">
+                        <div class="search-box">
+                            <input type="text" class="form-control" placeholder="جستجوی کالا...">
+                            <i class="fas fa-search"></i>
+                        </div>
+                        
+                        <div class="dropdown">
+                            <button class="btn btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown">
+                                دسته‌بندی
+                            </button>
+                            <ul class="dropdown-menu">
+                                <li><a class="dropdown-item" href="#">همه</a></li>
+                                <li><a class="dropdown-item" href="#">پارچه</a></li>
+                                <li><a class="dropdown-item" href="#">نخ</a></li>
+                                <li><a class="dropdown-item" href="#">دکمه</a></li>
+                                <li><a class="dropdown-item" href="#">زیپ</a></li>
+                                <li><a class="dropdown-item" href="#">سایر</a></li>
+                            </ul>
+                        </div>
+                        
+                        <div class="dropdown">
+                            <button class="btn btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown">
+                                وضعیت موجودی
+                            </button>
+                            <ul class="dropdown-menu">
+                                <li><a class="dropdown-item" href="#">همه</a></li>
+                                <li><a class="dropdown-item" href="#">موجودی کم</a></li>
+                                <li><a class="dropdown-item" href="#">موجودی کافی</a></li>
+                                <li><a class="dropdown-item" href="#">موجودی زیاد</a></li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-4 text-start">
+                    <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addItemModal">
+                        <i class="fas fa-plus me-2"></i> اضافه کردن کالا
+                    </button>
+                    <button class="btn btn-outline-primary ms-2" data-bs-toggle="modal" data-bs-target="#orderModal">
+                        <i class="fas fa-shopping-cart me-2"></i> سفارش خرید
+                    </button>
+                </div>
+            </div>
+
+            <!-- Low Stock Warning -->
+            <div class="alert alert-warning d-flex align-items-center mb-4">
+                <i class="fas fa-exclamation-triangle fa-2x me-3"></i>
+                <div>
+                    <h6 class="mb-1">هشدار: ۱۲ کالا در سطح موجودی پایین هستند</h6>
+                    <p class="mb-0">لطفاً نسبت به سفارش مجدد اقدام کنید.</p>
+                </div>
+            </div>
+
+            <!-- Inventory Items -->
+            <div class="row">
+                <div class="col-md-6 col-lg-4">
+                    <div class="inventory-card low-stock">
+                        <div class="d-flex justify-content-between align-items-start">
+                            <div>
+                                <h6 class="mb-1">پارچه مخمل آبی</h6>
+                                <p class="text-muted mb-1">کد: FAB-001</p>
+                            </div>
+                            <div class="category-icon category-fabric">
+                                <i class="fas fa-tshirt"></i>
+                            </div>
+                        </div>
+                        
+                        <div class="d-flex justify-content-between align-items-center mt-3">
+                            <div>
+                                <div class="stock-level low">۱۵ متر</div>
+                                <small class="text-muted">حداقل موجودی: ۲۰ متر</small>
+                            </div>
+                            <div class="text-start">
+                                <div class="fw-bold">۵۵,۰۰۰ افغانی</div>
+                                <small class="text-muted">قیمت واحد</small>
+                            </div>
+                        </div>
+                        
+                        <div class="progress progress-thin">
+                            <div class="progress-bar bg-danger" style="width: 30%"></div>
+                        </div>
+                        
+                        <div class="d-flex justify-content-between mt-3">
+                            <button class="btn btn-sm btn-outline-primary">
+                                <i class="fas fa-edit"></i>
+                            </button>
+                            <button class="btn btn-sm btn-outline-success">
+                                <i class="fas fa-cart-plus"></i> سفارش
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="col-md-6 col-lg-4">
+                    <div class="inventory-card medium-stock">
+                        <div class="d-flex justify-content-between align-items-start">
+                            <div>
+                                <h6 class="mb-1">نخ پلی‌استر مشکی</h6>
+                                <p class="text-muted mb-1">کد: THR-002</p>
+                            </div>
+                            <div class="category-icon category-thread">
+                                <i class="fas fa-thread"></i>
+                            </div>
+                        </div>
+                        
+                        <div class="d-flex justify-content-between align-items-center mt-3">
+                            <div>
+                                <div class="stock-level medium">۴۲ قرقره</div>
+                                <small class="text-muted">حداقل موجودی: ۳۰ قرقره</small>
+                            </div>
+                            <div class="text-start">
+                                <div class="fw-bold">۲,۵۰۰ افغانی</div>
+                                <small class="text-muted">قیمت واحد</small>
+                            </div>
+                        </div>
+                        
+                        <div class="progress progress-thin">
+                            <div class="progress-bar bg-warning" style="width: 70%"></div>
+                        </div>
+                        
+                        <div class="d-flex justify-content-between mt-3">
+                            <button class="btn btn-sm btn-outline-primary">
+                                <i class="fas fa-edit"></i>
+                            </button>
+                            <button class="btn btn-sm btn-outline-info">
+                                <i class="fas fa-exchange-alt"></i> انتقال
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="col-md-6 col-lg-4">
+                    <div class="inventory-card high-stock">
+                        <div class="d-flex justify-content-between align-items-start">
+                            <div>
+                                <h6 class="mb-1">دکمه پلاستیکی سفید</h6>
+                                <p class="text-muted mb-1">کد: BTN-003</p>
+                            </div>
+                            <div class="category-icon category-button">
+                                <i class="fas fa-dot-circle"></i>
+                            </div>
+                        </div>
+                        
+                        <div class="d-flex justify-content-between align-items-center mt-3">
+                            <div>
+                                <div class="stock-level high">۲۵۰ عدد</div>
+                                <small class="text-muted">حداقل موجودی: ۱۰۰ عدد</small>
+                            </div>
+                            <div class="text-start">
+                                <div class="fw-bold">۲۰۰ افغانی</div>
+                                <small class="text-muted">قیمت واحد</small>
+                            </div>
+                        </div>
+                        
+                        <div class="progress progress-thin">
+                            <div class="progress-bar bg-success" style="width: 90%"></div>
+                        </div>
+                        
+                        <div class="d-flex justify-content-between mt-3">
+                            <button class="btn btn-sm btn-outline-primary">
+                                <i class="fas fa-edit"></i>
+                            </button>
+                            <button class="btn btn-sm btn-outline-danger">
+                                <i class="fas fa-trash"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Detailed Inventory Table -->
+            <div class="card mt-4">
+                <div class="card-header bg-white d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0">جدول کامل موجودی انبار</h5>
+                    <div>
+                        <button class="btn btn-sm btn-outline-secondary me-2" onclick="exportInventory()">
+                            <i class="fas fa-file-export me-1"></i> خروجی
+                        </button>
+                        <button class="btn btn-sm btn-outline-dark" onclick="printInventory()">
+                            <i class="fas fa-print me-1"></i> چاپ
+                        </button>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-hover" id="inventoryTable">
+                            <thead>
+                                <tr>
+                                    <th>کد کالا</th>
+                                    <th>نام کالا</th>
+                                    <th>دسته‌بندی</th>
+                                    <th>موجودی</th>
+                                    <th>واحد</th>
+                                    <th>حداقل موجودی</th>
+                                    <th>قیمت واحد</th>
+                                    <th>ارزش کل</th>
+                                    <th>وضعیت</th>
+                                    <th>عملیات</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td><strong>FAB-001</strong></td>
+                                    <td>
+                                        <div class="d-flex align-items-center">
+                                            <div class="color-badge" style="background-color: #4361ee;"></div>
+                                            پارچه مخمل آبی
+                                        </div>
+                                    </td>
+                                    <td><span class="badge bg-primary">پارچه</span></td>
+                                    <td>۱۵</td>
+                                    <td>متر</td>
+                                    <td>۲۰</td>
+                                    <td>۵۵,۰۰۰</td>
+                                    <td>۸۲۵,۰۰۰</td>
+                                    <td><span class="badge bg-danger">کم</span></td>
+                                    <td>
+                                        <div class="btn-group btn-group-sm">
+                                            <button class="btn btn-outline-primary">
+                                                <i class="fas fa-eye"></i>
+                                            </button>
+                                            <button class="btn btn-outline-warning">
+                                                <i class="fas fa-edit"></i>
+                                            </button>
+                                            <button class="btn btn-outline-success">
+                                                <i class="fas fa-plus"></i>
+                                            </button>
+                                        </div>
+                                    </td>
+                                </tr>
+                                
+                                <tr>
+                                    <td><strong>FAB-002</strong></td>
+                                    <td>
+                                        <div class="d-flex align-items-center">
+                                            <div class="color-badge" style="background-color: #dc3545;"></div>
+                                            پارچه کتان قرمز
+                                        </div>
+                                    </td>
+                                    <td><span class="badge bg-primary">پارچه</span></td>
+                                    <td>۳۵</td>
+                                    <td>متر</td>
+                                    <td>۲۰</td>
+                                    <td>۴۲,۰۰۰</td>
+                                    <td>۱,۴۷۰,۰۰۰</td>
+                                    <td><span class="badge bg-success">کافی</span></td>
+                                    <td>
+                                        <div class="btn-group btn-group-sm">
+                                            <button class="btn btn-outline-primary">
+                                                <i class="fas fa-eye"></i>
+                                            </button>
+                                            <button class="btn btn-outline-warning">
+                                                <i class="fas fa-edit"></i>
+                                            </button>
+                                            <button class="btn btn-outline-info">
+                                                <i class="fas fa-minus"></i>
+                                            </button>
+                                        </div>
+                                    </td>
+                                </tr>
+                                
+                                <tr>
+                                    <td><strong>THR-001</strong></td>
+                                    <td>نخ پلی‌استر مشکی</td>
+                                    <td><span class="badge bg-warning">نخ</span></td>
+                                    <td>۴۲</td>
+                                    <td>قرقره</td>
+                                    <td>۳۰</td>
+                                    <td>۲,۵۰۰</td>
+                                    <td>۱۰۵,۰۰۰</td>
+                                    <td><span class="badge bg-success">کافی</span></td>
+                                    <td>
+                                        <div class="btn-group btn-group-sm">
+                                            <button class="btn btn-outline-primary">
+                                                <i class="fas fa-eye"></i>
+                                            </button>
+                                            <button class="btn btn-outline-warning">
+                                                <i class="fas fa-edit"></i>
+                                            </button>
+                                        </div>
+                                    </td>
+                                </tr>
+                                
+                                <tr>
+                                    <td><strong>ZIP-001</strong></td>
+                                    <td>زیپ فلزی ۶۰ سانت</td>
+                                    <td><span class="badge bg-info">زیپ</span></td>
+                                    <td>۲۳</td>
+                                    <td>عدد</td>
+                                    <td>۱۵</td>
+                                    <td>۸,۰۰۰</td>
+                                    <td>۱۸۴,۰۰۰</td>
+                                    <td><span class="badge bg-success">کافی</span></td>
+                                    <td>
+                                        <div class="btn-group btn-group-sm">
+                                            <button class="btn btn-outline-primary">
+                                                <i class="fas fa-eye"></i>
+                                            </button>
+                                            <button class="btn btn-outline-warning">
+                                                <i class="fas fa-edit"></i>
+                                            </button>
+                                        </div>
+                                    </td>
+                                </tr>
+                                
+                                <tr>
+                                    <td><strong>BTN-001</strong></td>
+                                    <td>دکمه پلاستیکی سفید</td>
+                                    <td><span class="badge bg-secondary">دکمه</span></td>
+                                    <td>۲۵۰</td>
+                                    <td>عدد</td>
+                                    <td>۱۰۰</td>
+                                    <td>۲۰۰</td>
+                                    <td>۵۰,۰۰۰</td>
+                                    <td><span class="badge bg-success">کافی</span></td>
+                                    <td>
+                                        <div class="btn-group btn-group-sm">
+                                            <button class="btn btn-outline-primary">
+                                                <i class="fas fa-eye"></i>
+                                            </button>
+                                            <button class="btn btn-outline-warning">
+                                                <i class="fas fa-edit"></i>
+                                            </button>
+                                            <button class="btn btn-outline-danger">
+                                                <i class="fas fa-trash"></i>
+                                            </button>
+                                        </div>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Recent Transactions -->
+            <div class="row mt-4">
+                <div class="col-md-6">
+                    <div class="card">
+                        <div class="card-header">
+                            <h5 class="mb-0">آخرین تراکنش‌های انبار</h5>
+                        </div>
+                        <div class="card-body">
+                            <div class="list-group list-group-flush">
+                                <div class="list-group-item d-flex justify-content-between align-items-center">
+                                    <div>
+                                        <h6 class="mb-1">افزایش موجودی پارچه آبی</h6>
+                                        <small class="text-muted">۱۴۰۲/۱۰/۱۵ - ۱۰:۳۰</small>
+                                    </div>
+                                    <span class="badge bg-success">+۱۰ متر</span>
+                                </div>
+                                <div class="list-group-item d-flex justify-content-between align-items-center">
+                                    <div>
+                                        <h6 class="mb-1">کاهش موجودی نخ مشکی</h6>
+                                        <small class="text-muted">۱۴۰۲/۱۰/۱۴ - ۱۴:۲۰</small>
+                                    </div>
+                                    <span class="badge bg-danger">-۵ قرقره</span>
+                                </div>
+                                <div class="list-group-item d-flex justify-content-between align-items-center">
+                                    <div>
+                                        <h6 class="mb-1">ثبت سفارش خرید دکمه</h6>
+                                        <small class="text-muted">۱۴۰۲/۱۰/۱۳ - ۰۹:۱۵</small>
+                                    </div>
+                                    <span class="badge bg-warning">سفارش داده شد</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="col-md-6">
+                    <div class="card">
+                        <div class="card-header">
+                            <h5 class="mb-0">کالاهای نیازمند سفارش</h5>
+                        </div>
+                        <div class="card-body">
+                            <div class="table-responsive">
+                                <table class="table table-sm">
+                                    <thead>
+                                        <tr>
+                                            <th>کالا</th>
+                                            <th>موجودی</th>
+                                            <th>حداقل</th>
+                                            <th>نیاز</th>
+                                            <th>اقدام</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr>
+                                            <td>پارچه مخمل آبی</td>
+                                            <td>۱۵</td>
+                                            <td>۲۰</td>
+                                            <td>۵ متر</td>
+                                            <td>
+                                                <button class="btn btn-sm btn-outline-success">
+                                                    <i class="fas fa-cart-plus"></i>
+                                                </button>
+                                            </td>
+                                        </tr>
+                                        <tr>
+                                            <td>زیپ فلزی ۴۰ سانت</td>
+                                            <td>۸</td>
+                                            <td>۱۵</td>
+                                            <td>۷ عدد</td>
+                                            <td>
+                                                <button class="btn btn-sm btn-outline-success">
+                                                    <i class="fas fa-cart-plus"></i>
+                                                </button>
+                                            </td>
+                                        </tr>
+                                        <tr>
+                                            <td>نخ سفید پنبه</td>
+                                            <td>۱۲</td>
+                                            <td>۲۰</td>
+                                            <td>۸ قرقره</td>
+                                            <td>
+                                                <button class="btn btn-sm btn-outline-success">
+                                                    <i class="fas fa-cart-plus"></i>
+                                                </button>
+                                            </td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Add Item Modal -->
+    <div class="modal fade" id="addItemModal" tabindex="-1">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">افزودن کالای جدید به انبار</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="addItemForm" class="needs-validation" novalidate>
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">نام کالا</label>
+                                <input type="text" class="form-control" required>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">دسته‌بندی</label>
+                                <select class="form-select" required>
+                                    <option value="">انتخاب کنید</option>
+                                    <option value="fabric">پارچه</option>
+                                    <option value="thread">نخ</option>
+                                    <option value="button">دکمه</option>
+                                    <option value="zipper">زیپ</option>
+                                    <option value="other">سایر</option>
+                                </select>
+                            </div>
+                        </div>
+                        
+                        <div class="row">
+                            <div class="col-md-4 mb-3">
+                                <label class="form-label">کد کالا</label>
+                                <input type="text" class="form-control" required>
+                            </div>
+                            <div class="col-md-4 mb-3">
+                                <label class="form-label">واحد اندازه‌گیری</label>
+                                <select class="form-select" required>
+                                    <option value="">انتخاب کنید</option>
+                                    <option value="meter">متر</option>
+                                    <option value="roll">قرقره</option>
+                                    <option value="piece">عدد</option>
+                                    <option value="kg">کیلوگرم</option>
+                                    <option value="pack">بسته</option>
+                                </select>
+                            </div>
+                            <div class="col-md-4 mb-3">
+                                <label class="form-label">رنگ (اختیاری)</label>
+                                <input type="color" class="form-control form-control-color" value="#4361ee">
+                            </div>
+                        </div>
+                        
+                        <div class="row">
+                            <div class="col-md-4 mb-3">
+                                <label class="form-label">موجودی اولیه</label>
+                                <input type="number" class="form-control" min="0" required>
+                            </div>
+                            <div class="col-md-4 mb-3">
+                                <label class="form-label">حداقل موجودی</label>
+                                <input type="number" class="form-control" min="0" required>
+                            </div>
+                            <div class="col-md-4 mb-3">
+                                <label class="form-label">قیمت واحد (افغانی)</label>
+                                <input type="number" class="form-control" min="0" required>
+                            </div>
+                        </div>
+                        
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">تامین‌کننده (اختیاری)</label>
+                                <input type="text" class="form-control">
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">مکان انبار (اختیاری)</label>
+                                <input type="text" class="form-control" placeholder="مثلاً: قفسه A-3">
+                            </div>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label class="form-label">توضیحات</label>
+                            <textarea class="form-control" rows="3"></textarea>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label class="form-label">عکس کالا (اختیاری)</label>
+                            <input type="file" class="form-control" accept="image/*">
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">انصراف</button>
+                    <button type="submit" form="addItemForm" class="btn btn-primary">ذخیره کالا</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Order Modal -->
+    <div class="modal fade" id="orderModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">سفارش خرید</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <form>
+                        <div class="mb-3">
+                            <label class="form-label">انتخاب کالا</label>
+                            <select class="form-select">
+                                <option>پارچه مخمل آبی</option>
+                                <option>زیپ فلزی ۴۰ سانت</option>
+                                <option>نخ سفید پنبه</option>
+                            </select>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">تعداد/مقدار</label>
+                            <input type="number" class="form-control" min="1">
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">تاریخ تحویل مورد انتظار</label>
+                            <input type="text" class="form-control persian-datepicker">
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">انصراف</button>
+                    <button type="button" class="btn btn-primary">ثبت سفارش</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.datatables.net/1.13.4/js/jquery.dataTables.min.js"></script>
+    <script src="https://unpkg.com/persian-date@1.1.0/dist/persian-date.min.js"></script>
+    <script src="https://unpkg.com/persian-datepicker@1.2.0/dist/js/persian-datepicker.min.js"></script>
+    <script src="script.js"></script>
+    
+    <script>
+        $(document).ready(function() {
+            $('#inventoryTable').DataTable({
+                language: {
+                    url: '//cdn.datatables.net/plug-ins/1.13.4/i18n/fa.json'
+                },
+                pageLength: 10
+            });
+            
+            $('.persian-datepicker').persianDatepicker({
+                format: 'YYYY/MM/DD',
+                autoClose: true
+            });
+            
+            $('#addItemForm').on('submit', function(e) {
+                e.preventDefault();
+                if (this.checkValidity()) {
+                    showToast('کالا با موفقیت به انبار اضافه شد', 'success');
+                    $('#addItemModal').modal('hide');
+                    this.reset();
+                } else {
+                    $(this).addClass('was-validated');
+                }
+            });
+        });
+        
+        function exportInventory() {
+            const table = document.getElementById('inventoryTable');
+            const html = table.outerHTML;
+            const blob = new Blob(['\ufeff', html], { type: 'application/vnd.ms-excel' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'موجودی_انبار_' + new Date().toLocaleDateString('fa-IR') + '.xls';
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+        }
+        
+        function printInventory() {
+            window.print();
+        }
+    </script>
+</body>
+</html>

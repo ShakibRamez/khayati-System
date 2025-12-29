@@ -1,0 +1,711 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>مدیریت اندازه‌گیری‌ها - سیستم خیاطی</title>
+    
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.rtl.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.datatables.net/1.13.4/css/dataTables.bootstrap5.min.css">
+    <link rel="stylesheet" href="styles.css">
+    
+    <style>
+        .measurement-card {
+            border: 2px solid #dee2e6;
+            border-radius: 10px;
+            padding: 15px;
+            margin-bottom: 15px;
+            transition: all 0.3s;
+        }
+        
+        .measurement-card:hover {
+            border-color: var(--primary-color);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+        
+        .measurement-value {
+            font-weight: bold;
+            color: var(--primary-color);
+            font-size: 1.1rem;
+        }
+        
+        .measurement-unit {
+            color: #6c757d;
+            font-size: 0.9rem;
+        }
+        
+        .body-diagram {
+            position: relative;
+            width: 200px;
+            height: 400px;
+            margin: 0 auto;
+        }
+        
+        .measurement-point {
+            position: absolute;
+            width: 10px;
+            height: 10px;
+            background-color: var(--primary-color);
+            border-radius: 50%;
+            cursor: pointer;
+        }
+        
+        .measurement-point:hover::after {
+            content: attr(data-tooltip);
+            position: absolute;
+            background: #333;
+            color: white;
+            padding: 5px 10px;
+            border-radius: 5px;
+            font-size: 12px;
+            white-space: nowrap;
+            z-index: 100;
+            top: -30px;
+            right: 50%;
+            transform: translateX(50%);
+        }
+        
+        .size-guide {
+            background-color: #f8f9fa;
+            border-radius: 10px;
+            padding: 15px;
+            margin-top: 20px;
+        }
+        
+        .size-table th {
+            background-color: #e9ecef;
+        }
+    </style>
+</head>
+<body>
+    <nav id="sidebar" class="sidebar">
+        <div class="sidebar-header">
+            <h3><i class="fas fa-cut"></i> مدیریت خیاطی</h3>
+            <strong><i class="fas fa-cut"></i></strong>
+        </div>
+
+        <ul class="list-unstyled components">
+            <li>
+                <a href="index.html">
+                    <i class="fas fa-tachometer-alt"></i> داشبورد
+                </a>
+            </li>
+            <li>
+                <a href="customers.html">
+                    <i class="fas fa-users"></i> مشتریان
+                </a>
+            </li>
+            <li>
+                <a href="orders.html">
+                    <i class="fas fa-shopping-bag"></i> سفارشات
+                </a>
+            </li>
+            <li class="active">
+                <a href="#measurementSubmenu" data-bs-toggle="collapse" aria-expanded="true" class="dropdown-toggle">
+                    <i class="fas fa-ruler-combined"></i> اندازه‌گیری‌ها
+                </a>
+                <ul class="collapse show list-unstyled" id="measurementSubmenu">
+                    <li><a href="measurements.html" class="active"><i class="fas fa-list"></i> همه اندازه‌گیری‌ها</a></li>
+                    <li><a href="#addMeasurementModal" data-bs-toggle="modal"><i class="fas fa-plus"></i> اندازه‌گیری جدید</a></li>
+                </ul>
+            </li>
+            <li>
+                <a href="inventory.html">
+                    <i class="fas fa-warehouse"></i> مدیریت انبار
+                </a>
+            </li>
+            <li>
+                <a href="transactions.html">
+                    <i class="fas fa-calculator"></i> حسابداری
+                </a>
+            </li>
+            <li>
+                <a href="reports.html">
+                    <i class="fas fa-chart-bar"></i> گزارش‌ها
+                </a>
+            </li>
+            <li>
+                <a href="backups.html">
+                    <i class="fas fa-database"></i> پشتیبان‌گیری
+                </a>
+            </li>
+            <li>
+                <a href="login.html" class="logout-btn">
+                    <i class="fas fa-sign-out-alt"></i> خروج
+                </a>
+            </li>
+        </ul>
+    </nav>
+
+    <div class="main-content">
+        <nav class="navbar navbar-expand-lg navbar-dark bg-primary fixed-top">
+            <div class="container-fluid">
+                <button type="button" id="sidebarCollapse" class="btn btn-light">
+                    <i class="fas fa-bars"></i>
+                </button>
+                
+                <div class="navbar-brand mx-auto">
+                    <h4 class="mb-0"><i class="fas fa-ruler-combined"></i> مدیریت اندازه‌گیری‌ها</h4>
+                </div>
+                
+                <div class="d-flex align-items-center">
+                    <div class="dropdown me-3">
+                        <button class="btn btn-light dropdown-toggle" type="button" data-bs-toggle="dropdown">
+                            <i class="fas fa-user-circle me-2"></i> ادمین سیستم
+                        </button>
+                        <ul class="dropdown-menu">
+                            <li><a class="dropdown-item" href="#"><i class="fas fa-user me-2"></i> پروفایل</a></li>
+                            <li><a class="dropdown-item" href="#"><i class="fas fa-cog me-2"></i> تنظیمات</a></li>
+                            <li><hr class="dropdown-divider"></li>
+                            <li><a class="dropdown-item text-danger" href="login.html"><i class="fas fa-sign-out-alt me-2"></i> خروج</a></li>
+                        </ul>
+                    </div>
+                    <div id="persian-date" class="text-white"></div>
+                </div>
+            </div>
+        </nav>
+
+        <div class="container-fluid mt-5 pt-4">
+            <!-- Measurement Stats -->
+            <div class="row mb-4">
+                <div class="col-xl-3 col-md-6">
+                    <div class="card stat-card bg-primary text-white">
+                        <div class="card-body text-center py-3">
+                            <h5 class="mb-1">۸۵</h5>
+                            <small>اندازه‌گیری ثبت شده</small>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-xl-3 col-md-6">
+                    <div class="card stat-card bg-success text-white">
+                        <div class="card-body text-center py-3">
+                            <h5 class="mb-1">۴۲</h5>
+                            <small>مشتریان مرد</small>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-xl-3 col-md-6">
+                    <div class="card stat-card bg-warning text-dark">
+                        <div class="card-body text-center py-3">
+                            <h5 class="mb-1">۴۳</h5>
+                            <small>مشتریان زن</small>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-xl-3 col-md-6">
+                    <div class="card stat-card bg-info text-white">
+                        <div class="card-body text-center py-3">
+                            <h5 class="mb-1">۱۵</h5>
+                            <small>اندازه‌گیری امروز</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Body Diagram -->
+            <div class="row mb-4">
+                <div class="col-md-8">
+                    <div class="card">
+                        <div class="card-header">
+                            <h5 class="mb-0">نقشه اندازه‌گیری بدن</h5>
+                        </div>
+                        <div class="card-body">
+                            <div class="body-diagram">
+                                <svg width="200" height="400" viewBox="0 0 200 400">
+                                    <!-- Body Outline -->
+                                    <path d="M100,50 Q120,80 120,120 Q120,180 110,220 Q100,260 90,300 Q80,340 80,380 L120,380 Q120,340 110,300 Q100,260 90,220 Q80,180 80,120 Q80,80 100,50" 
+                                          fill="#f8f9fa" stroke="#dee2e6" stroke-width="2"/>
+                                    
+                                    <!-- Measurement Points -->
+                                    <circle cx="100" cy="60" r="3" fill="#4361ee" data-tooltip="قد: 175cm" class="measurement-point"/>
+                                    <circle cx="100" cy="90" r="3" fill="#4361ee" data-tooltip="شانه: 45cm" class="measurement-point"/>
+                                    <circle cx="100" cy="120" r="3" fill="#4361ee" data-tooltip="سینه: 102cm" class="measurement-point"/>
+                                    <circle cx="100" cy="150" r="3" fill="#4361ee" data-tooltip="کمر: 88cm" class="measurement-point"/>
+                                    <circle cx="100" cy="180" r="3" fill="#4361ee" data-tooltip="باسن: 105cm" class="measurement-point"/>
+                                    <circle cx="70" cy="110" r="3" fill="#4361ee" data-tooltip="آستین: 65cm" class="measurement-point"/>
+                                    <circle cx="100" cy="70" r="3" fill="#4361ee" data-tooltip="گردن: 42cm" class="measurement-point"/>
+                                </svg>
+                                
+                                <div class="text-center mt-3">
+                                    <p class="text-muted">برای مشاهده اندازه هر قسمت، روی نقطه‌ها کلیک کنید</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="col-md-4">
+                    <div class="card">
+                        <div class="card-header">
+                            <h5 class="mb-0">اندازه‌های استاندارد</h5>
+                        </div>
+                        <div class="card-body">
+                            <div class="size-guide">
+                                <h6>راهنمای سایز مردانه</h6>
+                                <div class="table-responsive">
+                                    <table class="table table-sm size-table">
+                                        <thead>
+                                            <tr>
+                                                <th>سایز</th>
+                                                <th>سینه</th>
+                                                <th>کمر</th>
+                                                <th>باسن</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            <tr>
+                                                <td>S</td>
+                                                <td>۹۰-۹۴</td>
+                                                <td>۷۶-۸۰</td>
+                                                <td>۹۴-۹۸</td>
+                                            </tr>
+                                            <tr>
+                                                <td>M</td>
+                                                <td>۹۴-۱۰۲</td>
+                                                <td>۸۰-۸۸</td>
+                                                <td>۹۸-۱۰۶</td>
+                                            </tr>
+                                            <tr>
+                                                <td>L</td>
+                                                <td>۱۰۲-۱۱۰</td>
+                                                <td>۸۸-۹۶</td>
+                                                <td>۱۰۶-۱۱۴</td>
+                                            </tr>
+                                            <tr>
+                                                <td>XL</td>
+                                                <td>۱۱۰-۱۱۸</td>
+                                                <td>۹۶-۱۰۴</td>
+                                                <td>۱۱۴-۱۲۲</td>
+                                            </tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Measurements Table -->
+            <div class="card">
+                <div class="card-header bg-white d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0">لیست اندازه‌گیری‌ها</h5>
+                    <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addMeasurementModal">
+                        <i class="fas fa-plus me-2"></i> اندازه‌گیری جدید
+                    </button>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-hover" id="measurementsTable">
+                            <thead>
+                                <tr>
+                                    <th>#</th>
+                                    <th>مشتری</th>
+                                    <th>تاریخ اندازه‌گیری</th>
+                                    <th>قد</th>
+                                    <th>سینه</th>
+                                    <th>کمر</th>
+                                    <th>باسن</th>
+                                    <th>نوع لباس</th>
+                                    <th>عملیات</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td>۱</td>
+                                    <td>
+                                        <div class="d-flex align-items-center">
+                                            <div class="customer-avatar me-2" style="width: 30px; height: 30px; font-size: 0.9rem;">ع</div>
+                                            <span>علی محمدی</span>
+                                        </div>
+                                    </td>
+                                    <td>۱۴۰۲/۱۰/۱۵</td>
+                                    <td><span class="measurement-value">۱۷۵</span> <span class="measurement-unit">cm</span></td>
+                                    <td><span class="measurement-value">۱۰۲</span> <span class="measurement-unit">cm</span></td>
+                                    <td><span class="measurement-value">۸۸</span> <span class="measurement-unit">cm</span></td>
+                                    <td><span class="measurement-value">۱۰۵</span> <span class="measurement-unit">cm</span></td>
+                                    <td><span class="badge bg-primary">افغانی سنتی</span></td>
+                                    <td>
+                                        <div class="btn-group btn-group-sm">
+                                            <button class="btn btn-outline-primary" data-bs-toggle="modal" data-bs-target="#viewMeasurementModal">
+                                                <i class="fas fa-eye"></i>
+                                            </button>
+                                            <button class="btn btn-outline-warning">
+                                                <i class="fas fa-edit"></i>
+                                            </button>
+                                            <button class="btn btn-outline-danger">
+                                                <i class="fas fa-trash"></i>
+                                            </button>
+                                        </div>
+                                    </td>
+                                </tr>
+                                
+                                <tr>
+                                    <td>۲</td>
+                                    <td>
+                                        <div class="d-flex align-items-center">
+                                            <div class="customer-avatar me-2" style="width: 30px; height: 30px; font-size: 0.9rem; background: linear-gradient(135deg, #f72585 0%, #b5179e 100%);">ف</div>
+                                            <span>فاطمه کریمی</span>
+                                        </div>
+                                    </td>
+                                    <td>۱۴۰۲/۱۰/۱۴</td>
+                                    <td><span class="measurement-value">۱۶۲</span> <span class="measurement-unit">cm</span></td>
+                                    <td><span class="measurement-value">۹۲</span> <span class="measurement-unit">cm</span></td>
+                                    <td><span class="measurement-value">۷۸</span> <span class="measurement-unit">cm</span></td>
+                                    <td><span class="measurement-value">۹۸</span> <span class="measurement-unit">cm</span></td>
+                                    <td><span class="badge bg-success">غربی</span></td>
+                                    <td>
+                                        <div class="btn-group btn-group-sm">
+                                            <button class="btn btn-outline-primary">
+                                                <i class="fas fa-eye"></i>
+                                            </button>
+                                            <button class="btn btn-outline-warning">
+                                                <i class="fas fa-edit"></i>
+                                            </button>
+                                            <button class="btn btn-outline-danger">
+                                                <i class="fas fa-trash"></i>
+                                            </button>
+                                        </div>
+                                    </td>
+                                </tr>
+                                
+                                <tr>
+                                    <td>۳</td>
+                                    <td>
+                                        <div class="d-flex align-items-center">
+                                            <div class="customer-avatar me-2" style="width: 30px; height: 30px; font-size: 0.9rem; background: linear-gradient(135deg, #4cc9f0 0%, #4895ef 100%);">ر</div>
+                                            <span>رضا احمدی</span>
+                                        </div>
+                                    </td>
+                                    <td>۱۴۰۲/۱۰/۱۳</td>
+                                    <td><span class="measurement-value">۱۸۰</span> <span class="measurement-unit">cm</span></td>
+                                    <td><span class="measurement-value">۱۱۰</span> <span class="measurement-unit">cm</span></td>
+                                    <td><span class="measurement-value">۹۶</span> <span class="measurement-unit">cm</span></td>
+                                    <td><span class="measurement-value">۱۱۲</span> <span class="measurement-unit">cm</span></td>
+                                    <td><span class="badge bg-info">مجلسی</span></td>
+                                    <td>
+                                        <div class="btn-group btn-group-sm">
+                                            <button class="btn btn-outline-primary">
+                                                <i class="fas fa-eye"></i>
+                                            </button>
+                                            <button class="btn btn-outline-warning">
+                                                <i class="fas fa-edit"></i>
+                                            </button>
+                                            <button class="btn btn-outline-danger">
+                                                <i class="fas fa-trash"></i>
+                                            </button>
+                                        </div>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Detailed Measurements -->
+            <div class="row mt-4">
+                <div class="col-12">
+                    <div class="card">
+                        <div class="card-header">
+                            <h5 class="mb-0">اندازه‌های دقیق مشتری (علی محمدی)</h5>
+                        </div>
+                        <div class="card-body">
+                            <div class="row">
+                                <div class="col-md-3">
+                                    <div class="measurement-card">
+                                        <h6>قد</h6>
+                                        <div class="measurement-value">۱۷۵ <span class="measurement-unit">cm</span></div>
+                                        <small class="text-muted">ارتفاع بدن</small>
+                                    </div>
+                                </div>
+                                <div class="col-md-3">
+                                    <div class="measurement-card">
+                                        <h6>سینه</h6>
+                                        <div class="measurement-value">۱۰۲ <span class="measurement-unit">cm</span></div>
+                                        <small class="text-muted">دور سینه</small>
+                                    </div>
+                                </div>
+                                <div class="col-md-3">
+                                    <div class="measurement-card">
+                                        <h6>کمر</h6>
+                                        <div class="measurement-value">۸۸ <span class="measurement-unit">cm</span></div>
+                                        <small class="text-muted">دور کمر</small>
+                                    </div>
+                                </div>
+                                <div class="col-md-3">
+                                    <div class="measurement-card">
+                                        <h6>باسن</h6>
+                                        <div class="measurement-value">۱۰۵ <span class="measurement-unit">cm</span></div>
+                                        <small class="text-muted">دور باسن</small>
+                                    </div>
+                                </div>
+                                
+                                <div class="col-md-3">
+                                    <div class="measurement-card">
+                                        <h6>شانه</h6>
+                                        <div class="measurement-value">۴۵ <span class="measurement-unit">cm</span></div>
+                                        <small class="text-muted">عرض شانه</small>
+                                    </div>
+                                </div>
+                                <div class="col-md-3">
+                                    <div class="measurement-card">
+                                        <h6>آستین</h6>
+                                        <div class="measurement-value">۶۵ <span class="measurement-unit">cm</span></div>
+                                        <small class="text-muted">طول آستین</small>
+                                    </div>
+                                </div>
+                                <div class="col-md-3">
+                                    <div class="measurement-card">
+                                        <h6>گردن</h6>
+                                        <div class="measurement-value">۴۲ <span class="measurement-unit">cm</span></div>
+                                        <small class="text-muted">دور گردن</small>
+                                    </div>
+                                </div>
+                                <div class="col-md-3">
+                                    <div class="measurement-card">
+                                        <h6>قد لباس</h6>
+                                        <div class="measurement-value">۱۱۰ <span class="measurement-unit">cm</span></div>
+                                        <small class="text-muted">طول لباس</small>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <!-- Special Measurements -->
+                            <div class="row mt-4">
+                                <div class="col-md-6">
+                                    <div class="card">
+                                        <div class="card-header">
+                                            <h6 class="mb-0">اندازه‌های آستین</h6>
+                                        </div>
+                                        <div class="card-body">
+                                            <div class="row">
+                                                <div class="col-6">
+                                                    <p><strong>طول آستین:</strong> ۶۵ cm</p>
+                                                    <p><strong>دور بازو:</strong> ۳۵ cm</p>
+                                                </div>
+                                                <div class="col-6">
+                                                    <p><strong>دور مچ:</strong> ۲۰ cm</p>
+                                                    <p><strong>ارتفاع حلقه:</strong> ۲۲ cm</p>
+                                                </div>
+                                            </div>
+                                            <div class="mt-2">
+                                                <label class="form-label">نوع آستین:</label>
+                                                <span class="badge bg-primary">آستین کامل</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <div class="col-md-6">
+                                    <div class="card">
+                                        <div class="card-header">
+                                            <h6 class="mb-0">اندازه‌های یقه</h6>
+                                        </div>
+                                        <div class="card-body">
+                                            <div class="row">
+                                                <div class="col-6">
+                                                    <p><strong>دور گردن:</strong> ۴۲ cm</p>
+                                                    <p><strong>عرض یقه:</strong> ۱۸ cm</p>
+                                                </div>
+                                                <div class="col-6">
+                                                    <p><strong>عمق یقه:</strong> ۱۰ cm</p>
+                                                    <p><strong>فاصله یقه:</strong> ۲۲ cm</p>
+                                                </div>
+                                            </div>
+                                            <div class="mt-2">
+                                                <label class="form-label">نوع یقه:</label>
+                                                <span class="badge bg-success">گرد</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Add Measurement Modal -->
+    <div class="modal fade" id="addMeasurementModal" tabindex="-1">
+        <div class="modal-dialog modal-xl">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">ثبت اندازه‌گیری جدید</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="addMeasurementForm" class="needs-validation" novalidate>
+                        <div class="row">
+                            <div class="col-md-4 mb-3">
+                                <label class="form-label">انتخاب مشتری</label>
+                                <select class="form-select" required>
+                                    <option value="">انتخاب مشتری...</option>
+                                    <option value="1">علی محمدی (۰۷۹۰۱۲۳۴۵۶)</option>
+                                    <option value="2">فاطمه کریمی (۰۷۹۰۱۲۳۴۵۷)</option>
+                                    <option value="3">رضا احمدی (۰۷۹۰۱۲۳۴۵۸)</option>
+                                </select>
+                            </div>
+                            <div class="col-md-4 mb-3">
+                                <label class="form-label">جنسیت</label>
+                                <select class="form-select" required>
+                                    <option value="">انتخاب...</option>
+                                    <option value="male">مرد</option>
+                                    <option value="female">زن</option>
+                                </select>
+                            </div>
+                            <div class="col-md-4 mb-3">
+                                <label class="form-label">تاریخ اندازه‌گیری</label>
+                                <input type="text" class="form-control persian-datepicker" required>
+                            </div>
+                        </div>
+                        
+                        <hr>
+                        <h5>اندازه‌های اصلی</h5>
+                        <div class="row">
+                            <div class="col-md-3 mb-3">
+                                <label class="form-label">قد (cm)</label>
+                                <input type="number" class="form-control" step="0.1" required>
+                            </div>
+                            <div class="col-md-3 mb-3">
+                                <label class="form-label">سینه (cm)</label>
+                                <input type="number" class="form-control" step="0.1" required>
+                            </div>
+                            <div class="col-md-3 mb-3">
+                                <label class="form-label">کمر (cm)</label>
+                                <input type="number" class="form-control" step="0.1" required>
+                            </div>
+                            <div class="col-md-3 mb-3">
+                                <label class="form-label">باسن (cm)</label>
+                                <input type="number" class="form-control" step="0.1" required>
+                            </div>
+                        </div>
+                        
+                        <div class="row">
+                            <div class="col-md-3 mb-3">
+                                <label class="form-label">شانه (cm)</label>
+                                <input type="number" class="form-control" step="0.1">
+                            </div>
+                            <div class="col-md-3 mb-3">
+                                <label class="form-label">گردن (cm)</label>
+                                <input type="number" class="form-control" step="0.1">
+                            </div>
+                            <div class="col-md-3 mb-3">
+                                <label class="form-label">بازو (cm)</label>
+                                <input type="number" class="form-control" step="0.1">
+                            </div>
+                            <div class="col-md-3 mb-3">
+                                <label class="form-label">مچ (cm)</label>
+                                <input type="number" class="form-control" step="0.1">
+                            </div>
+                        </div>
+                        
+                        <hr>
+                        <h5>مدل لباس</h5>
+                        <div class="row">
+                            <div class="col-md-4 mb-3">
+                                <label class="form-label">مدل لباس</label>
+                                <select class="form-select" required>
+                                    <option value="">انتخاب مدل...</option>
+                                    <option value="afghan_traditional">افغانی سنتی</option>
+                                    <option value="afghan_modern">افغانی مدرن</option>
+                                    <option value="kabuli">کابلی</option>
+                                    <option value="herati">هراتی</option>
+                                    <option value="western">غربی</option>
+                                    <option value="formal">مجلسی</option>
+                                </select>
+                            </div>
+                            <div class="col-md-4 mb-3">
+                                <label class="form-label">نوع آستین</label>
+                                <select class="form-select">
+                                    <option value="">انتخاب...</option>
+                                    <option value="full">آستین کامل</option>
+                                    <option value="half">آستین کوتاه</option>
+                                    <option value="quarter">آستین سه‌ربع</option>
+                                    <option value="short">کوتاه</option>
+                                    <option value="sleeveless">بی‌آستین</option>
+                                </select>
+                            </div>
+                            <div class="col-md-4 mb-3">
+                                <label class="form-label">دور گردن</label>
+                                <select class="form-select">
+                                    <option value="">انتخاب...</option>
+                                    <option value="round">گرد</option>
+                                    <option value="v_shape">وی شکل</option>
+                                    <option value="mandarin">ماندارین</option>
+                                    <option value="open">باز</option>
+                                    <option value="boat">قایقی</option>
+                                </select>
+                            </div>
+                        </div>
+                        
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">توضیحات خاص</label>
+                                <textarea class="form-control" rows="3" placeholder="هر گونه توضیح خاص در مورد اندازه‌گیری"></textarea>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">دستورالعمل ویژه</label>
+                                <textarea class="form-control" rows="3" placeholder="دستورالعمل‌های خاص برای دوخت"></textarea>
+                            </div>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label class="form-label">عکس اندازه‌گیری (اختیاری)</label>
+                            <input type="file" class="form-control" accept="image/*">
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">انصراف</button>
+                    <button type="submit" form="addMeasurementForm" class="btn btn-primary">ذخیره اندازه‌گیری</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.datatables.net/1.13.4/js/jquery.dataTables.min.js"></script>
+    <script src="https://unpkg.com/persian-date@1.1.0/dist/persian-date.min.js"></script>
+    <script src="https://unpkg.com/persian-datepicker@1.2.0/dist/js/persian-datepicker.min.js"></script>
+    <script src="script.js"></script>
+    
+    <script>
+        $(document).ready(function() {
+            $('#measurementsTable').DataTable({
+                language: {
+                    url: '//cdn.datatables.net/plug-ins/1.13.4/i18n/fa.json'
+                },
+                pageLength: 10
+            });
+            
+            $('.persian-datepicker').persianDatepicker({
+                format: 'YYYY/MM/DD',
+                autoClose: true
+            });
+            
+            $('#addMeasurementForm').on('submit', function(e) {
+                e.preventDefault();
+                if (this.checkValidity()) {
+                    showToast('اندازه‌گیری با موفقیت ثبت شد', 'success');
+                    $('#addMeasurementModal').modal('hide');
+                    this.reset();
+                } else {
+                    $(this).addClass('was-validated');
+                }
+            });
+            
+            // Body diagram interaction
+            $('.measurement-point').hover(function() {
+                const tooltip = $(this).data('tooltip');
+                $(this).attr('title', tooltip);
+            });
+        });
+    </script>
+</body>
+</html>

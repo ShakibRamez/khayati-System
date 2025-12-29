@@ -1,0 +1,961 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>مدیریت سفارشات - سیستم خیاطی</title>
+    
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.rtl.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.datatables.net/1.13.4/css/dataTables.bootstrap5.min.css">
+    <link rel="stylesheet" href="styles.css">
+    
+    <style>
+        .order-status {
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-weight: 500;
+            font-size: 0.85rem;
+            display: inline-block;
+        }
+        
+        .status-pending { background-color: #fff3cd; color: #856404; }
+        .status-measuring { background-color: #d1ecf1; color: #0c5460; }
+        .status-cutting { background-color: #d4edda; color: #155724; }
+        .status-sewing { background-color: #cce5ff; color: #004085; }
+        .status-finishing { background-color: #e2e3e5; color: #383d41; }
+        .status-delivered { background-color: #28a745; color: white; }
+        .status-cancelled { background-color: #dc3545; color: white; }
+        
+        .priority-high { border-right: 4px solid #dc3545; }
+        .priority-medium { border-right: 4px solid #ffc107; }
+        .priority-low { border-right: 4px solid #28a745; }
+        
+        .timeline {
+            position: relative;
+            padding: 20px 0;
+        }
+        
+        .timeline-item {
+            position: relative;
+            padding-right: 30px;
+            margin-bottom: 20px;
+        }
+        
+        .timeline-item:before {
+            content: '';
+            position: absolute;
+            right: 0;
+            top: 0;
+            width: 15px;
+            height: 15px;
+            border-radius: 50%;
+            background: var(--primary-color);
+        }
+        
+        .timeline-item:after {
+            content: '';
+            position: absolute;
+            right: 7px;
+            top: 15px;
+            width: 2px;
+            height: calc(100% + 5px);
+            background: #dee2e6;
+        }
+        
+        .timeline-item:last-child:after {
+            display: none;
+        }
+        
+        .order-progress {
+            height: 8px;
+            border-radius: 4px;
+            overflow: hidden;
+        }
+        
+        .progress-step {
+            height: 100%;
+            display: inline-block;
+        }
+        
+        .dress-model-icon {
+            width: 40px;
+            height: 40px;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 1.2rem;
+        }
+        
+        .afghan-model { background: linear-gradient(135deg, #4361ee 0%, #3a0ca3 100%); }
+        .western-model { background: linear-gradient(135deg, #f72585 0%, #b5179e 100%); }
+        .traditional-model { background: linear-gradient(135deg, #4cc9f0 0%, #4895ef 100%); }
+    </style>
+</head>
+<body>
+    <nav id="sidebar" class="sidebar">
+        <div class="sidebar-header">
+            <h3><i class="fas fa-cut"></i> مدیریت خیاطی</h3>
+            <strong><i class="fas fa-cut"></i></strong>
+        </div>
+
+        <ul class="list-unstyled components">
+            <li>
+                <a href="index.html">
+                    <i class="fas fa-tachometer-alt"></i> داشبورد
+                </a>
+            </li>
+            <li>
+                <a href="customers.html">
+                    <i class="fas fa-users"></i> مشتریان
+                </a>
+            </li>
+            <li class="active">
+                <a href="#orderSubmenu" data-bs-toggle="collapse" aria-expanded="true" class="dropdown-toggle">
+                    <i class="fas fa-shopping-bag"></i> سفارشات
+                </a>
+                <ul class="collapse show list-unstyled" id="orderSubmenu">
+                    <li><a href="orders.html" class="active"><i class="fas fa-list"></i> همه سفارشات</a></li>
+                    <li><a href="orders.html?status=pending"><i class="fas fa-clock"></i> در انتظار</a></li>
+                    <li><a href="orders.html?status=active"><i class="fas fa-spinner"></i> در حال اجرا</a></li>
+                    <li><a href="#addOrderModal" data-bs-toggle="modal"><i class="fas fa-plus"></i> سفارش جدید</a></li>
+                </ul>
+            </li>
+            <li>
+                <a href="measurements.html">
+                    <i class="fas fa-ruler-combined"></i> اندازه‌گیری‌ها
+                </a>
+            </li>
+            <li>
+                <a href="inventory.html">
+                    <i class="fas fa-warehouse"></i> مدیریت انبار
+                </a>
+            </li>
+            <li>
+                <a href="transactions.html">
+                    <i class="fas fa-calculator"></i> حسابداری
+                </a>
+            </li>
+            <li>
+                <a href="reports.html">
+                    <i class="fas fa-chart-bar"></i> گزارش‌ها
+                </a>
+            </li>
+            <li>
+                <a href="backups.html">
+                    <i class="fas fa-database"></i> پشتیبان‌گیری
+                </a>
+            </li>
+            <li>
+                <a href="login.html" class="logout-btn">
+                    <i class="fas fa-sign-out-alt"></i> خروج
+                </a>
+            </li>
+        </ul>
+    </nav>
+
+    <div class="main-content">
+        <nav class="navbar navbar-expand-lg navbar-dark bg-primary fixed-top">
+            <div class="container-fluid">
+                <button type="button" id="sidebarCollapse" class="btn btn-light">
+                    <i class="fas fa-bars"></i>
+                </button>
+                
+                <div class="navbar-brand mx-auto">
+                    <h4 class="mb-0"><i class="fas fa-shopping-bag"></i> مدیریت سفارشات</h4>
+                </div>
+                
+                <div class="d-flex align-items-center">
+                    <div class="dropdown me-3">
+                        <button class="btn btn-light dropdown-toggle" type="button" data-bs-toggle="dropdown">
+                            <i class="fas fa-user-circle me-2"></i> ادمین سیستم
+                        </button>
+                        <ul class="dropdown-menu">
+                            <li><a class="dropdown-item" href="#"><i class="fas fa-user me-2"></i> پروفایل</a></li>
+                            <li><a class="dropdown-item" href="#"><i class="fas fa-cog me-2"></i> تنظیمات</a></li>
+                            <li><hr class="dropdown-divider"></li>
+                            <li><a class="dropdown-item text-danger" href="login.html"><i class="fas fa-sign-out-alt me-2"></i> خروج</a></li>
+                        </ul>
+                    </div>
+                    <div id="persian-date" class="text-white"></div>
+                </div>
+            </div>
+        </nav>
+
+        <div class="container-fluid mt-5 pt-4">
+            <!-- Quick Stats -->
+            <div class="row mb-4">
+                <div class="col-xl-2 col-md-4 col-6">
+                    <div class="card stat-card bg-primary text-white">
+                        <div class="card-body text-center py-3">
+                            <h5 class="mb-1">۱۵</h5>
+                            <small>جدید</small>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-xl-2 col-md-4 col-6">
+                    <div class="card stat-card bg-warning text-dark">
+                        <div class="card-body text-center py-3">
+                            <h5 class="mb-1">۲۸</h5>
+                            <small>در حال اجرا</small>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-xl-2 col-md-4 col-6">
+                    <div class="card stat-card bg-info text-white">
+                        <div class="card-body text-center py-3">
+                            <h5 class="mb-1">۱۲</h5>
+                            <small>آماده تحویل</small>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-xl-2 col-md-4 col-6">
+                    <div class="card stat-card bg-success text-white">
+                        <div class="card-body text-center py-3">
+                            <h5 class="mb-1">۴۵</h5>
+                            <small>تحویل شده</small>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-xl-2 col-md-4 col-6">
+                    <div class="card stat-card bg-danger text-white">
+                        <div class="card-body text-center py-3">
+                            <h5 class="mb-1">۳</h5>
+                            <small>لغو شده</small>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-xl-2 col-md-4 col-6">
+                    <div class="card stat-card bg-secondary text-white">
+                        <div class="card-body text-center py-3">
+                            <h5 class="mb-1">۱۰۳</h5>
+                            <small>کل سفارشات</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Header Actions -->
+            <div class="row mb-4">
+                <div class="col-md-8">
+                    <div class="d-flex flex-wrap gap-2">
+                        <div class="search-box">
+                            <input type="text" class="form-control" placeholder="جستجوی سفارش...">
+                            <i class="fas fa-search"></i>
+                        </div>
+                        
+                        <div class="dropdown">
+                            <button class="btn btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown">
+                                فیلتر وضعیت
+                            </button>
+                            <ul class="dropdown-menu">
+                                <li><a class="dropdown-item" href="#">همه</a></li>
+                                <li><a class="dropdown-item" href="#">در انتظار</a></li>
+                                <li><a class="dropdown-item" href="#">در حال اندازه‌گیری</a></li>
+                                <li><a class="dropdown-item" href="#">در حال برش</a></li>
+                                <li><a class="dropdown-item" href="#">در حال دوخت</a></li>
+                                <li><a class="dropdown-item" href="#">آماده تحویل</a></li>
+                                <li><a class="dropdown-item" href="#">تحویل شده</a></li>
+                                <li><a class="dropdown-item" href="#">لغو شده</a></li>
+                            </ul>
+                        </div>
+                        
+                        <div class="dropdown">
+                            <button class="btn btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown">
+                                فیلتر تاریخ
+                            </button>
+                            <ul class="dropdown-menu">
+                                <li><a class="dropdown-item" href="#">امروز</a></li>
+                                <li><a class="dropdown-item" href="#">دیروز</a></li>
+                                <li><a class="dropdown-item" href="#">هفته جاری</a></li>
+                                <li><a class="dropdown-item" href="#">ماه جاری</a></li>
+                                <li><a class="dropdown-item" href="#">ماه گذشته</a></li>
+                                <li><a class="dropdown-item" href="#">انتخاب بازه</a></li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-4 text-start">
+                    <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addOrderModal">
+                        <i class="fas fa-plus me-2"></i> سفارش جدید
+                    </button>
+                    <button class="btn btn-outline-primary ms-2" onclick="printOrders()">
+                        <i class="fas fa-print me-2"></i> چاپ
+                    </button>
+                </div>
+            </div>
+
+            <!-- Orders Table -->
+            <div class="card">
+                <div class="card-header bg-white d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0">لیست سفارشات</h5>
+                    <div>
+                        <span class="badge bg-light text-dark me-2">تعداد: ۱۰۳</span>
+                        <span class="badge bg-primary">مجموع: ۱۲۵,۰۰۰,۰۰۰ افغانی</span>
+                    </div>
+                </div>
+                <div class="card-body p-0">
+                    <div class="table-responsive">
+                        <table class="table table-hover mb-0" id="ordersTable">
+                            <thead>
+                                <tr>
+                                    <th>شماره سفارش</th>
+                                    <th>مشتری</th>
+                                    <th>تاریخ سفارش</th>
+                                    <th>تاریخ تحویل</th>
+                                    <th>مدل لباس</th>
+                                    <th>مبلغ</th>
+                                    <th>پیش‌پرداخت</th>
+                                    <th>وضعیت</th>
+                                    <th>عملیات</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr class="priority-high">
+                                    <td><strong>ORD-1001</strong></td>
+                                    <td>
+                                        <div class="d-flex align-items-center">
+                                            <div class="customer-avatar me-2" style="width: 30px; height: 30px; font-size: 0.9rem;">ع</div>
+                                            <span>علی محمدی</span>
+                                        </div>
+                                    </td>
+                                    <td>۱۴۰۲/۱۰/۱۵</td>
+                                    <td>۱۴۰۲/۱۰/۱۸ <small class="text-danger">(فوری)</small></td>
+                                    <td>
+                                        <div class="d-flex align-items-center">
+                                            <div class="dress-model-icon afghan-model me-2">
+                                                <i class="fas fa-vest"></i>
+                                            </div>
+                                            <span>افغانی سنتی</span>
+                                        </div>
+                                    </td>
+                                    <td>۲۵۰,۰۰۰</td>
+                                    <td>۱۰۰,۰۰۰</td>
+                                    <td>
+                                        <span class="order-status status-sewing">در حال دوخت</span>
+                                        <div class="order-progress mt-1">
+                                            <div class="progress-step bg-primary" style="width: 75%"></div>
+                                        </div>
+                                    </td>
+                                    <td>
+                                        <div class="btn-group btn-group-sm">
+                                            <button class="btn btn-outline-primary" data-bs-toggle="modal" data-bs-target="#viewOrderModal">
+                                                <i class="fas fa-eye"></i>
+                                            </button>
+                                            <button class="btn btn-outline-warning">
+                                                <i class="fas fa-edit"></i>
+                                            </button>
+                                            <button class="btn btn-outline-success">
+                                                <i class="fas fa-check"></i>
+                                            </button>
+                                        </div>
+                                    </td>
+                                </tr>
+                                
+                                <tr class="priority-medium">
+                                    <td><strong>ORD-1002</strong></td>
+                                    <td>
+                                        <div class="d-flex align-items-center">
+                                            <div class="customer-avatar me-2" style="width: 30px; height: 30px; font-size: 0.9rem; background: linear-gradient(135deg, #f72585 0%, #b5179e 100%);">ف</div>
+                                            <span>فاطمه کریمی</span>
+                                        </div>
+                                    </td>
+                                    <td>۱۴۰۲/۱۰/۱۴</td>
+                                    <td>۱۴۰۲/۱۰/۲۵</td>
+                                    <td>
+                                        <div class="d-flex align-items-center">
+                                            <div class="dress-model-icon western-model me-2">
+                                                <i class="fas fa-tshirt"></i>
+                                            </div>
+                                            <span>غربی</span>
+                                        </div>
+                                    </td>
+                                    <td>۱۸۰,۰۰۰</td>
+                                    <td>۹۰,۰۰۰</td>
+                                    <td>
+                                        <span class="order-status status-delivered">تحویل شده</span>
+                                        <div class="order-progress mt-1">
+                                            <div class="progress-step bg-success" style="width: 100%"></div>
+                                        </div>
+                                    </td>
+                                    <td>
+                                        <div class="btn-group btn-group-sm">
+                                            <button class="btn btn-outline-primary" data-bs-toggle="modal" data-bs-target="#viewOrderModal">
+                                                <i class="fas fa-eye"></i>
+                                            </button>
+                                            <button class="btn btn-outline-info">
+                                                <i class="fas fa-file-invoice"></i>
+                                            </button>
+                                        </div>
+                                    </td>
+                                </tr>
+                                
+                                <tr>
+                                    <td><strong>ORD-1003</strong></td>
+                                    <td>
+                                        <div class="d-flex align-items-center">
+                                            <div class="customer-avatar me-2" style="width: 30px; height: 30px; font-size: 0.9rem; background: linear-gradient(135deg, #4cc9f0 0%, #4895ef 100%);">ر</div>
+                                            <span>رضا احمدی</span>
+                                        </div>
+                                    </td>
+                                    <td>۱۴۰۲/۱۰/۱۳</td>
+                                    <td>۱۴۰۲/۱۰/۲۳</td>
+                                    <td>
+                                        <div class="d-flex align-items-center">
+                                            <div class="dress-model-icon traditional-model me-2">
+                                                <i class="fas fa-user-tie"></i>
+                                            </div>
+                                            <span>مجلسی</span>
+                                        </div>
+                                    </td>
+                                    <td>۳۲۰,۰۰۰</td>
+                                    <td>۱۶۰,۰۰۰</td>
+                                    <td>
+                                        <span class="order-status status-cutting">در حال برش</span>
+                                        <div class="order-progress mt-1">
+                                            <div class="progress-step bg-info" style="width: 50%"></div>
+                                        </div>
+                                    </td>
+                                    <td>
+                                        <div class="btn-group btn-group-sm">
+                                            <button class="btn btn-outline-primary" data-bs-toggle="modal" data-bs-target="#viewOrderModal">
+                                                <i class="fas fa-eye"></i>
+                                            </button>
+                                            <button class="btn btn-outline-warning">
+                                                <i class="fas fa-edit"></i>
+                                            </button>
+                                            <button class="btn btn-outline-secondary">
+                                                <i class="fas fa-forward"></i>
+                                            </button>
+                                        </div>
+                                    </td>
+                                </tr>
+                                
+                                <tr>
+                                    <td><strong>ORD-1004</strong></td>
+                                    <td>
+                                        <div class="d-flex align-items-center">
+                                            <div class="customer-avatar me-2" style="width: 30px; height: 30px; font-size: 0.9rem; background: linear-gradient(135deg, #7209b7 0%, #560bad 100%);">م</div>
+                                            <span>مریم حسینی</span>
+                                        </div>
+                                    </td>
+                                    <td>۱۴۰۲/۱۰/۱۲</td>
+                                    <td>۱۴۰۲/۱۰/۲۲</td>
+                                    <td>
+                                        <div class="d-flex align-items-center">
+                                            <div class="dress-model-icon afghan-model me-2">
+                                                <i class="fas fa-vest"></i>
+                                            </div>
+                                            <span>افغانی مدرن</span>
+                                        </div>
+                                    </td>
+                                    <td>۱۵۰,۰۰۰</td>
+                                    <td>۷۵,۰۰۰</td>
+                                    <td>
+                                        <span class="order-status status-pending">در انتظار</span>
+                                        <div class="order-progress mt-1">
+                                            <div class="progress-step bg-warning" style="width: 25%"></div>
+                                        </div>
+                                    </td>
+                                    <td>
+                                        <div class="btn-group btn-group-sm">
+                                            <button class="btn btn-outline-primary" data-bs-toggle="modal" data-bs-target="#viewOrderModal">
+                                                <i class="fas fa-eye"></i>
+                                            </button>
+                                            <button class="btn btn-outline-warning">
+                                                <i class="fas fa-edit"></i>
+                                            </button>
+                                            <button class="btn btn-outline-secondary">
+                                                <i class="fas fa-forward"></i>
+                                            </button>
+                                        </div>
+                                    </td>
+                                </tr>
+                                
+                                <tr class="priority-high">
+                                    <td><strong>ORD-1005</strong></td>
+                                    <td>
+                                        <div class="d-flex align-items-center">
+                                            <div class="customer-avatar me-2" style="width: 30px; height: 30px; font-size: 0.9rem; background: linear-gradient(135deg, #f8961e 0%, #f3722c 100%);">ح</div>
+                                            <span>حسین رضایی</span>
+                                        </div>
+                                    </td>
+                                    <td>۱۴۰۲/۱۰/۱۱</td>
+                                    <td>۱۴۰۲/۱۰/۱۶ <small class="text-danger">(تاخیر)</small></td>
+                                    <td>
+                                        <div class="d-flex align-items-center">
+                                            <div class="dress-model-icon traditional-model me-2">
+                                                <i class="fas fa-user-tie"></i>
+                                            </div>
+                                            <span>کتی و شلوار</span>
+                                        </div>
+                                    </td>
+                                    <td>۲۸۰,۰۰۰</td>
+                                    <td>۱۴۰,۰۰۰</td>
+                                    <td>
+                                        <span class="order-status status-measuring">اندازه‌گیری</span>
+                                        <div class="order-progress mt-1">
+                                            <div class="progress-step" style="width: 40%; background-color: #d1ecf1;"></div>
+                                        </div>
+                                    </td>
+                                    <td>
+                                        <div class="btn-group btn-group-sm">
+                                            <button class="btn btn-outline-primary" data-bs-toggle="modal" data-bs-target="#viewOrderModal">
+                                                <i class="fas fa-eye"></i>
+                                            </button>
+                                            <button class="btn btn-outline-warning">
+                                                <i class="fas fa-edit"></i>
+                                            </button>
+                                            <button class="btn btn-outline-danger">
+                                                <i class="fas fa-times"></i>
+                                            </button>
+                                        </div>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+                <div class="card-footer">
+                    <nav aria-label="Page navigation">
+                        <ul class="pagination justify-content-center mb-0">
+                            <li class="page-item disabled"><a class="page-link" href="#">قبلی</a></li>
+                            <li class="page-item active"><a class="page-link" href="#">۱</a></li>
+                            <li class="page-item"><a class="page-link" href="#">۲</a></li>
+                            <li class="page-item"><a class="page-link" href="#">۳</a></li>
+                            <li class="page-item"><a class="page-link" href="#">بعدی</a></li>
+                        </ul>
+                    </nav>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Add Order Modal -->
+    <div class="modal fade" id="addOrderModal" tabindex="-1">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">ثبت سفارش جدید</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="addOrderForm" class="needs-validation" novalidate>
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">انتخاب مشتری</label>
+                                <select class="form-select" required>
+                                    <option value="">انتخاب مشتری...</option>
+                                    <option value="1">علی محمدی (۰۷۹۰۱۲۳۴۵۶)</option>
+                                    <option value="2">فاطمه کریمی (۰۷۹۰۱۲۳۴۵۷)</option>
+                                    <option value="3">رضا احمدی (۰۷۹۰۱۲۳۴۵۸)</option>
+                                </select>
+                                <div class="invalid-feedback">لطفاً مشتری را انتخاب کنید</div>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">انتخاب اندازه‌گیری</label>
+                                <select class="form-select" required>
+                                    <option value="">انتخاب اندازه‌گیری...</option>
+                                    <option value="1">اندازه‌گیری ۱ - علی محمدی</option>
+                                    <option value="2">اندازه‌گیری ۲ - فاطمه کریمی</option>
+                                </select>
+                                <div class="invalid-feedback">لطفاً اندازه‌گیری را انتخاب کنید</div>
+                            </div>
+                        </div>
+                        
+                        <div class="row">
+                            <div class="col-md-4 mb-3">
+                                <label class="form-label">مدل لباس</label>
+                                <select class="form-select" required>
+                                    <option value="">انتخاب مدل...</option>
+                                    <option value="afghan_traditional">افغانی سنتی</option>
+                                    <option value="afghan_modern">افغانی مدرن</option>
+                                    <option value="western">غربی</option>
+                                    <option value="formal">مجلسی</option>
+                                    <option value="suit">کتی و شلوار</option>
+                                    <option value="dress">دامن و بلوز</option>
+                                </select>
+                            </div>
+                            <div class="col-md-4 mb-3">
+                                <label class="form-label">نوع آستین</label>
+                                <select class="form-select">
+                                    <option value="">انتخاب آستین...</option>
+                                    <option value="full">آستین کامل</option>
+                                    <option value="half">آستین کوتاه</option>
+                                    <option value="quarter">آستین سه‌ربع</option>
+                                    <option value="sleeveless">بی‌آستین</option>
+                                </select>
+                            </div>
+                            <div class="col-md-4 mb-3">
+                                <label class="form-label">دور گردن</label>
+                                <select class="form-select">
+                                    <option value="">انتخاب گردن...</option>
+                                    <option value="round">گرد</option>
+                                    <option value="v">وی شکل</option>
+                                    <option value="mandarin">ماندارین</option>
+                                    <option value="open">باز</option>
+                                </select>
+                            </div>
+                        </div>
+                        
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">تاریخ سفارش</label>
+                                <input type="text" class="form-control persian-datepicker" required>
+                                <div class="invalid-feedback">لطفاً تاریخ سفارش را وارد کنید</div>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">تاریخ تحویل</label>
+                                <input type="text" class="form-control persian-datepicker" required>
+                                <div class="invalid-feedback">لطفاً تاریخ تحویل را وارد کنید</div>
+                            </div>
+                        </div>
+                        
+                        <div class="row">
+                            <div class="col-md-4 mb-3">
+                                <label class="form-label">مبلغ کل (افغانی)</label>
+                                <input type="number" class="form-control" required min="0">
+                                <div class="invalid-feedback">لطفاً مبلغ را وارد کنید</div>
+                            </div>
+                            <div class="col-md-4 mb-3">
+                                <label class="form-label">پیش‌پرداخت</label>
+                                <input type="number" class="form-control" required min="0">
+                                <div class="invalid-feedback">لطفاً مبلغ پیش‌پرداخت را وارد کنید</div>
+                            </div>
+                            <div class="col-md-4 mb-3">
+                                <label class="form-label">اولویت</label>
+                                <select class="form-select" required>
+                                    <option value="low">کم</option>
+                                    <option value="medium">متوسط</option>
+                                    <option value="high">بالا</option>
+                                    <option value="urgent">فوری</option>
+                                </select>
+                            </div>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label class="form-label">توضیحات سفارش</label>
+                            <textarea class="form-control" rows="3" placeholder="توضیحات خاص، رنگ پارچه، تزئینات و..."></textarea>
+                        </div>
+                        
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">رنگ اصلی</label>
+                                <input type="color" class="form-control form-control-color" value="#4361ee" title="انتخاب رنگ">
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">نوع پارچه</label>
+                                <input type="text" class="form-control" placeholder="مثلاً: مخمل، کتان، پشمی">
+                            </div>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">انصراف</button>
+                    <button type="submit" form="addOrderForm" class="btn btn-primary">ثبت سفارش</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- View Order Modal -->
+    <div class="modal fade" id="viewOrderModal" tabindex="-1">
+        <div class="modal-dialog modal-xl">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">جزئیات سفارش #ORD-1001</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="row">
+                        <div class="col-md-8">
+                            <!-- Order Timeline -->
+                            <div class="card mb-4">
+                                <div class="card-header">
+                                    <h6 class="mb-0">روند پیشرفت سفارش</h6>
+                                </div>
+                                <div class="card-body">
+                                    <div class="timeline">
+                                        <div class="timeline-item">
+                                            <h6>ثبت سفارش</h6>
+                                            <p class="text-muted mb-1">۱۴۰۲/۱۰/۱۵ - ۱۰:۳۰</p>
+                                            <p>سفارش توسط ادمین ثبت شد</p>
+                                        </div>
+                                        <div class="timeline-item">
+                                            <h6>اندازه‌گیری</h6>
+                                            <p class="text-muted mb-1">۱۴۰۲/۱۰/۱۵ - ۱۱:۴۵</p>
+                                            <p>اندازه‌گیری مشتری انجام شد</p>
+                                        </div>
+                                        <div class="timeline-item">
+                                            <h6>برش پارچه</h6>
+                                            <p class="text-muted mb-1">۱۴۰۲/۱۰/۱۶ - ۰۹:۱۵</p>
+                                            <p>پارچه بر اساس الگو برش داده شد</p>
+                                        </div>
+                                        <div class="timeline-item">
+                                            <h6>دوخت</h6>
+                                            <p class="text-muted mb-1">در حال انجام</p>
+                                            <p>مرحله دوخت در حال انجام است</p>
+                                        </div>
+                                        <div class="timeline-item">
+                                            <h6>اتمام کار</h6>
+                                            <p class="text-muted mb-1">برنامه‌ریزی شده: ۱۴۰۲/۱۰/۱۷</p>
+                                            <p>مرحله نهایی تکمیل و اتو</p>
+                                        </div>
+                                        <div class="timeline-item">
+                                            <h6>تحویل</h6>
+                                            <p class="text-muted mb-1">برنامه‌ریزی شده: ۱۴۰۲/۱۰/۱۸</p>
+                                            <p>تحویل به مشتری</p>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <!-- Measurements -->
+                            <div class="card">
+                                <div class="card-header">
+                                    <h6 class="mb-0">جزئیات اندازه‌گیری</h6>
+                                </div>
+                                <div class="card-body">
+                                    <div class="row">
+                                        <div class="col-md-4">
+                                            <p><strong>قد:</strong> ۱۷۵ cm</p>
+                                            <p><strong>سینه:</strong> ۱۰۲ cm</p>
+                                            <p><strong>کمر:</strong> ۸۸ cm</p>
+                                        </div>
+                                        <div class="col-md-4">
+                                            <p><strong>باسن:</strong> ۱۰۵ cm</p>
+                                            <p><strong>آستین:</strong> ۶۵ cm</p>
+                                            <p><strong>شانه:</strong> ۴۵ cm</p>
+                                        </div>
+                                        <div class="col-md-4">
+                                            <p><strong>یقه:</strong> ۴۲ cm</p>
+                                            <p><strong>قد لباس:</strong> ۱۱۰ cm</p>
+                                            <p><strong>دور بازو:</strong> ۳۵ cm</p>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="col-md-4">
+                            <!-- Customer Info -->
+                            <div class="card mb-4">
+                                <div class="card-header">
+                                    <h6 class="mb-0">اطلاعات مشتری</h6>
+                                </div>
+                                <div class="card-body">
+                                    <div class="text-center mb-3">
+                                        <div class="customer-avatar mx-auto mb-2" style="width: 60px; height: 60px; font-size: 1.5rem;">ع</div>
+                                        <h6>علی محمدی</h6>
+                                        <p class="text-muted mb-1">کد: CUST-001</p>
+                                    </div>
+                                    
+                                    <p><i class="fas fa-phone me-2"></i> ۰۷۹۰۱۲۳۴۵۶</p>
+                                    <p><i class="fas fa-map-marker-alt me-2"></i> کابل، کارته سخی</p>
+                                    <p><i class="fas fa-history me-2"></i> ۱۲ سفارش قبلی</p>
+                                </div>
+                            </div>
+                            
+                            <!-- Order Summary -->
+                            <div class="card mb-4">
+                                <div class="card-header">
+                                    <h6 class="mb-0">خلاصه سفارش</h6>
+                                </div>
+                                <div class="card-body">
+                                    <table class="table table-sm">
+                                        <tr>
+                                            <td>مدل لباس:</td>
+                                            <td><strong>افغانی سنتی</strong></td>
+                                        </tr>
+                                        <tr>
+                                            <td>نوع آستین:</td>
+                                            <td>آستین کامل</td>
+                                        </tr>
+                                        <tr>
+                                            <td>دور گردن:</td>
+                                            <td>گرد</td>
+                                        </tr>
+                                        <tr>
+                                            <td>رنگ:</td>
+                                            <td><span class="badge" style="background-color: #4361ee; color: white;">آبی</span></td>
+                                        </tr>
+                                        <tr>
+                                            <td>پارچه:</td>
+                                            <td>مخمل</td>
+                                        </tr>
+                                        <tr>
+                                            <td>تاریخ سفارش:</td>
+                                            <td>۱۴۰۲/۱۰/۱۵</td>
+                                        </tr>
+                                        <tr>
+                                            <td>تحویل تا:</td>
+                                            <td><strong class="text-danger">۱۴۰۲/۱۰/۱۸</strong></td>
+                                        </tr>
+                                    </table>
+                                </div>
+                            </div>
+                            
+                            <!-- Financial Summary -->
+                            <div class="card">
+                                <div class="card-header">
+                                    <h6 class="mb-0">اطلاعات مالی</h6>
+                                </div>
+                                <div class="card-body">
+                                    <table class="table table-sm">
+                                        <tr>
+                                            <td>مبلغ کل:</td>
+                                            <td><strong>۲۵۰,۰۰۰ افغانی</strong></td>
+                                        </tr>
+                                        <tr>
+                                            <td>پیش‌پرداخت:</td>
+                                            <td>۱۰۰,۰۰۰ افغانی</td>
+                                        </tr>
+                                        <tr class="table-success">
+                                            <td>مانده:</td>
+                                            <td><strong>۱۵۰,۰۰۰ افغانی</strong></td>
+                                        </tr>
+                                        <tr>
+                                            <td>وضعیت پرداخت:</td>
+                                            <td><span class="badge bg-warning">پرداخت نشده</span></td>
+                                        </tr>
+                                    </table>
+                                    
+                                    <button class="btn btn-success w-100 mt-2">
+                                        <i class="fas fa-money-bill-wave me-2"></i> ثبت پرداخت
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">بستن</button>
+                    <button type="button" class="btn btn-primary" onclick="printInvoice()">
+                        <i class="fas fa-print me-2"></i> چاپ فاکتور
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.datatables.net/1.13.4/js/jquery.dataTables.min.js"></script>
+    <script src="https://cdn.datatables.net/1.13.4/js/dataTables.bootstrap5.min.js"></script>
+    <script src="https://unpkg.com/persian-date@1.1.0/dist/persian-date.min.js"></script>
+    <script src="https://unpkg.com/persian-datepicker@1.2.0/dist/js/persian-datepicker.min.js"></script>
+    <script src="script.js"></script>
+    
+    <script>
+        $(document).ready(function() {
+            $('#ordersTable').DataTable({
+                language: {
+                    url: '//cdn.datatables.net/plug-ins/1.13.4/i18n/fa.json'
+                },
+                pageLength: 10,
+                order: [[2, 'desc']]
+            });
+            
+            $('.persian-datepicker').persianDatepicker({
+                format: 'YYYY/MM/DD',
+                autoClose: true
+            });
+            
+            $('#addOrderForm').on('submit', function(e) {
+                e.preventDefault();
+                if (this.checkValidity()) {
+                    showToast('سفارش با موفقیت ثبت شد', 'success');
+                    $('#addOrderModal').modal('hide');
+                    this.reset();
+                } else {
+                    $(this).addClass('was-validated');
+                }
+            });
+        });
+        
+        function printOrders() {
+            window.print();
+        }
+        
+        function printInvoice() {
+            const printWindow = window.open('', '_blank');
+            printWindow.document.write(`
+                <html dir="rtl">
+                <head>
+                    <title>فاکتور سفارش</title>
+                    <style>
+                        body { font-family: Vazirmatn, sans-serif; padding: 20px; }
+                        .header { text-align: center; margin-bottom: 30px; }
+                        .invoice-details { margin-bottom: 20px; }
+                        table { width: 100%; border-collapse: collapse; margin: 20px 0; }
+                        th, td { border: 1px solid #ddd; padding: 8px; text-align: right; }
+                        th { background-color: #f2f2f2; }
+                        .total { font-size: 18px; font-weight: bold; }
+                        .footer { margin-top: 50px; text-align: center; font-size: 12px; }
+                    </style>
+                </head>
+                <body>
+                    <div class="header">
+                        <h2>فاکتور سفارش</h2>
+                        <p>سیستم مدیریت خیاطی</p>
+                    </div>
+                    <div class="invoice-details">
+                        <p><strong>شماره فاکتور:</strong> INV-${Math.floor(Math.random() * 10000)}</p>
+                        <p><strong>تاریخ:</strong> ${new Date().toLocaleDateString('fa-IR')}</p>
+                        <p><strong>شماره سفارش:</strong> ORD-1001</p>
+                    </div>
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>ردیف</th>
+                                <th>شرح کالا/خدمت</th>
+                                <th>تعداد</th>
+                                <th>مبلغ واحد</th>
+                                <th>مبلغ کل</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>۱</td>
+                                <td>دوخت لباس افغانی سنتی</td>
+                                <td>۱</td>
+                                <td>۲۵۰,۰۰۰</td>
+                                <td>۲۵۰,۰۰۰</td>
+                            </tr>
+                            <tr>
+                                <td>۲</td>
+                                <td>پارچه مخمل آبی</td>
+                                <td>۳ متر</td>
+                                <td>۴۰,۰۰۰</td>
+                                <td>۱۲۰,۰۰۰</td>
+                            </tr>
+                            <tr>
+                                <td>۳</td>
+                                <td>تزئینات و دکمه</td>
+                                <td>۱</td>
+                                <td>۳۰,۰۰۰</td>
+                                <td>۳۰,۰۰۰</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                    <div class="total">
+                        <p>جمع کل: ۴۰۰,۰۰۰ افغانی</p>
+                        <p>تخفیف: ۰ افغانی</p>
+                        <p>مبلغ قابل پرداخت: <strong>۴۰۰,۰۰۰ افغانی</strong></p>
+                    </div>
+                    <div class="footer">
+                        <p>با تشکر از اعتماد شما</p>
+                        <p>آدرس: کابل، کارته سخی، خیاطی نمونه | تلفن: ۰۷۹۰۱۲۳۴۵۶</p>
+                    </div>
+                </body>
+                </html>
+            `);
+            printWindow.document.close();
+            printWindow.print();
+        }
+    </script>
+</body>
+</html>

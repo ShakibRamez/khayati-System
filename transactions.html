@@ -1,0 +1,794 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>حسابداری - سیستم خیاطی</title>
+    
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.rtl.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.datatables.net/1.13.4/css/dataTables.bootstrap5.min.css">
+    <link rel="stylesheet" href="styles.css">
+    
+    <style>
+        .transaction-card {
+            border-radius: 10px;
+            padding: 15px;
+            margin-bottom: 15px;
+            border-right: 4px solid;
+        }
+        
+        .transaction-income {
+            border-right-color: #28a745;
+            background-color: #f0fff4;
+        }
+        
+        .transaction-expense {
+            border-right-color: #dc3545;
+            background-color: #fff5f5;
+        }
+        
+        .amount-income {
+            color: #28a745;
+            font-weight: bold;
+            font-size: 1.2rem;
+        }
+        
+        .amount-expense {
+            color: #dc3545;
+            font-weight: bold;
+            font-size: 1.2rem;
+        }
+        
+        .balance-positive {
+            color: #28a745;
+        }
+        
+        .balance-negative {
+            color: #dc3545;
+        }
+        
+        .payment-method {
+            padding: 3px 10px;
+            border-radius: 15px;
+            font-size: 0.85rem;
+            display: inline-block;
+        }
+        
+        .method-cash { background-color: #d4edda; color: #155724; }
+        .method-card { background-color: #d1ecf1; color: #0c5460; }
+        .method-transfer { background-color: #cce5ff; color: #004085; }
+        
+        .chart-container {
+            position: relative;
+            height: 300px;
+        }
+        
+        .summary-box {
+            background: linear-gradient(135deg, #4361ee 0%, #3a0ca3 100%);
+            color: white;
+            border-radius: 10px;
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+        
+        .invoice-badge {
+            background-color: #6f42c1;
+            color: white;
+            padding: 3px 8px;
+            border-radius: 5px;
+            font-size: 0.8rem;
+            cursor: pointer;
+        }
+        
+        .invoice-badge:hover {
+            background-color: #5a32a3;
+        }
+    </style>
+</head>
+<body>
+    <nav id="sidebar" class="sidebar">
+        <div class="sidebar-header">
+            <h3><i class="fas fa-cut"></i> مدیریت خیاطی</h3>
+            <strong><i class="fas fa-cut"></i></strong>
+        </div>
+
+        <ul class="list-unstyled components">
+            <li>
+                <a href="index.html">
+                    <i class="fas fa-tachometer-alt"></i> داشبورد
+                </a>
+            </li>
+            <li>
+                <a href="customers.html">
+                    <i class="fas fa-users"></i> مشتریان
+                </a>
+            </li>
+            <li>
+                <a href="orders.html">
+                    <i class="fas fa-shopping-bag"></i> سفارشات
+                </a>
+            </li>
+            <li>
+                <a href="measurements.html">
+                    <i class="fas fa-ruler-combined"></i> اندازه‌گیری‌ها
+                </a>
+            </li>
+            <li>
+                <a href="inventory.html">
+                    <i class="fas fa-warehouse"></i> مدیریت انبار
+                </a>
+            </li>
+            <li class="active">
+                <a href="#accountingSubmenu" data-bs-toggle="collapse" aria-expanded="true" class="dropdown-toggle">
+                    <i class="fas fa-calculator"></i> حسابداری
+                </a>
+                <ul class="collapse show list-unstyled" id="accountingSubmenu">
+                    <li><a href="transactions.html" class="active"><i class="fas fa-exchange-alt"></i> تراکنش‌ها</a></li>
+                    <li><a href="#addTransactionModal" data-bs-toggle="modal"><i class="fas fa-plus"></i> تراکنش جدید</a></li>
+                    <li><a href="transactions.html?report=profit"><i class="fas fa-chart-line"></i> گزارش سود و زیان</a></li>
+                </ul>
+            </li>
+            <li>
+                <a href="reports.html">
+                    <i class="fas fa-chart-bar"></i> گزارش‌ها
+                </a>
+            </li>
+            <li>
+                <a href="backups.html">
+                    <i class="fas fa-database"></i> پشتیبان‌گیری
+                </a>
+            </li>
+            <li>
+                <a href="login.html" class="logout-btn">
+                    <i class="fas fa-sign-out-alt"></i> خروج
+                </a>
+            </li>
+        </ul>
+    </nav>
+
+    <div class="main-content">
+        <nav class="navbar navbar-expand-lg navbar-dark bg-primary fixed-top">
+            <div class="container-fluid">
+                <button type="button" id="sidebarCollapse" class="btn btn-light">
+                    <i class="fas fa-bars"></i>
+                </button>
+                
+                <div class="navbar-brand mx-auto">
+                    <h4 class="mb-0"><i class="fas fa-calculator"></i> مدیریت حسابداری</h4>
+                </div>
+                
+                <div class="d-flex align-items-center">
+                    <div class="dropdown me-3">
+                        <button class="btn btn-light dropdown-toggle" type="button" data-bs-toggle="dropdown">
+                            <i class="fas fa-user-circle me-2"></i> ادمین سیستم
+                        </button>
+                        <ul class="dropdown-menu">
+                            <li><a class="dropdown-item" href="#"><i class="fas fa-user me-2"></i> پروفایل</a></li>
+                            <li><a class="dropdown-item" href="#"><i class="fas fa-cog me-2"></i> تنظیمات</a></li>
+                            <li><hr class="dropdown-divider"></li>
+                            <li><a class="dropdown-item text-danger" href="login.html"><i class="fas fa-sign-out-alt me-2"></i> خروج</a></li>
+                        </ul>
+                    </div>
+                    <div id="persian-date" class="text-white"></div>
+                </div>
+            </div>
+        </nav>
+
+        <div class="container-fluid mt-5 pt-4">
+            <!-- Financial Summary -->
+            <div class="row mb-4">
+                <div class="col-md-3">
+                    <div class="summary-box">
+                        <h6>موجودی نقدی</h6>
+                        <h3 class="balance-positive">۲,۵۸۰,۰۰۰</h3>
+                        <small>افغانی</small>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="summary-box" style="background: linear-gradient(135deg, #28a745 0%, #20c997 100%);">
+                        <h6>درآمد ماه</h6>
+                        <h3>۱۵,۸۰۰,۰۰۰</h3>
+                        <small>افغانی</small>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="summary-box" style="background: linear-gradient(135deg, #dc3545 0%, #fd7e14 100%);">
+                        <h6>هزینه ماه</h6>
+                        <h3>۹,۲۵۰,۰۰۰</h3>
+                        <small>افغانی</small>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="summary-box" style="background: linear-gradient(135deg, #6f42c1 0%, #e83e8c 100%);">
+                        <h6>سود خالص</h6>
+                        <h3 class="balance-positive">۶,۵۵۰,۰۰۰</h3>
+                        <small>افغانی</small>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Charts -->
+            <div class="row mb-4">
+                <div class="col-md-8">
+                    <div class="card">
+                        <div class="card-header">
+                            <h5 class="mb-0">نمودار درآمد و هزینه ماهانه</h5>
+                        </div>
+                        <div class="card-body">
+                            <div class="chart-container">
+                                <canvas id="financeChart"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="card">
+                        <div class="card-header">
+                            <h5 class="mb-0">توزیع هزینه‌ها</h5>
+                        </div>
+                        <div class="card-body">
+                            <div class="chart-container">
+                                <canvas id="expenseChart"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Quick Actions -->
+            <div class="row mb-4">
+                <div class="col-md-8">
+                    <div class="d-flex flex-wrap gap-2">
+                        <div class="search-box">
+                            <input type="text" class="form-control" placeholder="جستجوی تراکنش...">
+                            <i class="fas fa-search"></i>
+                        </div>
+                        
+                        <div class="dropdown">
+                            <button class="btn btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown">
+                                فیلتر نوع
+                            </button>
+                            <ul class="dropdown-menu">
+                                <li><a class="dropdown-item" href="#">همه</a></li>
+                                <li><a class="dropdown-item" href="#">درآمد</a></li>
+                                <li><a class="dropdown-item" href="#">هزینه</a></li>
+                            </ul>
+                        </div>
+                        
+                        <div class="dropdown">
+                            <button class="btn btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown">
+                                فیلتر تاریخ
+                            </button>
+                            <ul class="dropdown-menu">
+                                <li><a class="dropdown-item" href="#">امروز</a></li>
+                                <li><a class="dropdown-item" href="#">هفته جاری</a></li>
+                                <li><a class="dropdown-item" href="#">ماه جاری</a></li>
+                                <li><a class="dropdown-item" href="#">سه ماه گذشته</a></li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-4 text-start">
+                    <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addTransactionModal">
+                        <i class="fas fa-plus me-2"></i> تراکنش جدید
+                    </button>
+                    <button class="btn btn-outline-primary ms-2" onclick="printFinancialReport()">
+                        <i class="fas fa-print me-2"></i> گزارش مالی
+                    </button>
+                </div>
+            </div>
+
+            <!-- Recent Transactions -->
+            <div class="card">
+                <div class="card-header bg-white d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0">آخرین تراکنش‌ها</h5>
+                    <div>
+                        <span class="badge bg-light text-dark me-2">تعداد: ۱۴۵</span>
+                        <span class="badge bg-success">درآمد: ۱۵.۸M</span>
+                        <span class="badge bg-danger ms-2">هزینه: ۹.۲M</span>
+                    </div>
+                </div>
+                <div class="card-body p-0">
+                    <div class="table-responsive">
+                        <table class="table table-hover mb-0" id="transactionsTable">
+                            <thead>
+                                <tr>
+                                    <th>تاریخ</th>
+                                    <th>شرح</th>
+                                    <th>نوع</th>
+                                    <th>دسته‌بندی</th>
+                                    <th>مبلغ</th>
+                                    <th>روش پرداخت</th>
+                                    <th>مرتبط با</th>
+                                    <th>عملیات</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td>۱۴۰۲/۱۰/۱۵</td>
+                                    <td>پرداخت سفارش #ORD-1001</td>
+                                    <td><span class="badge bg-success">درآمد</span></td>
+                                    <td>فروش</td>
+                                    <td class="amount-income">+۲۵۰,۰۰۰</td>
+                                    <td><span class="payment-method method-cash">نقدی</span></td>
+                                    <td><span class="invoice-badge">ORD-1001</span></td>
+                                    <td>
+                                        <div class="btn-group btn-group-sm">
+                                            <button class="btn btn-outline-primary">
+                                                <i class="fas fa-eye"></i>
+                                            </button>
+                                            <button class="btn btn-outline-warning">
+                                                <i class="fas fa-edit"></i>
+                                            </button>
+                                        </div>
+                                    </td>
+                                </tr>
+                                
+                                <tr>
+                                    <td>۱۴۰۲/۱۰/۱۵</td>
+                                    <td>خرید پارچه مخمل آبی</td>
+                                    <td><span class="badge bg-danger">هزینه</span></td>
+                                    <td>خرید مواد اولیه</td>
+                                    <td class="amount-expense">-۵۵۰,۰۰۰</td>
+                                    <td><span class="payment-method method-transfer">کارت به کارت</span></td>
+                                    <td><span class="invoice-badge">FAB-001</span></td>
+                                    <td>
+                                        <div class="btn-group btn-group-sm">
+                                            <button class="btn btn-outline-primary">
+                                                <i class="fas fa-eye"></i>
+                                            </button>
+                                            <button class="btn btn-outline-warning">
+                                                <i class="fas fa-edit"></i>
+                                            </button>
+                                        </div>
+                                    </td>
+                                </tr>
+                                
+                                <tr>
+                                    <td>۱۴۰۲/۱۰/۱۴</td>
+                                    <td>پرداخت حقوق کارمند</td>
+                                    <td><span class="badge bg-danger">هزینه</span></td>
+                                    <td>حقوق و دستمزد</td>
+                                    <td class="amount-expense">-۴۲۰,۰۰۰</td>
+                                    <td><span class="payment-method method-cash">نقدی</span></td>
+                                    <td>-</td>
+                                    <td>
+                                        <div class="btn-group btn-group-sm">
+                                            <button class="btn btn-outline-primary">
+                                                <i class="fas fa-eye"></i>
+                                            </button>
+                                            <button class="btn btn-outline-warning">
+                                                <i class="fas fa-edit"></i>
+                                            </button>
+                                        </div>
+                                    </td>
+                                </tr>
+                                
+                                <tr>
+                                    <td>۱۴۰۲/۱۰/۱۴</td>
+                                    <td>پرداخت اجاره مغازه</td>
+                                    <td><span class="badge bg-danger">هزینه</span></td>
+                                    <td>اجاره</td>
+                                    <td class="amount-expense">-۳۰۰,۰۰۰</td>
+                                    <td><span class="payment-method method-transfer">کارت به کارت</span></td>
+                                    <td>-</td>
+                                    <td>
+                                        <div class="btn-group btn-group-sm">
+                                            <button class="btn btn-outline-primary">
+                                                <i class="fas fa-eye"></i>
+                                            </button>
+                                            <button class="btn btn-outline-warning">
+                                                <i class="fas fa-edit"></i>
+                                            </button>
+                                        </div>
+                                    </td>
+                                </tr>
+                                
+                                <tr>
+                                    <td>۱۴۰۲/۱۰/۱۳</td>
+                                    <td>پرداخت سفارش #ORD-1002</td>
+                                    <td><span class="badge bg-success">درآمد</span></td>
+                                    <td>فروش</td>
+                                    <td class="amount-income">+۱۸۰,۰۰۰</td>
+                                    <td><span class="payment-method method-card">کارتخوان</span></td>
+                                    <td><span class="invoice-badge">ORD-1002</span></td>
+                                    <td>
+                                        <div class="btn-group btn-group-sm">
+                                            <button class="btn btn-outline-primary">
+                                                <i class="fas fa-eye"></i>
+                                            </button>
+                                            <button class="btn btn-outline-warning">
+                                                <i class="fas fa-edit"></i>
+                                            </button>
+                                        </div>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+                <div class="card-footer">
+                    <nav aria-label="Page navigation">
+                        <ul class="pagination justify-content-center mb-0">
+                            <li class="page-item disabled"><a class="page-link" href="#">قبلی</a></li>
+                            <li class="page-item active"><a class="page-link" href="#">۱</a></li>
+                            <li class="page-item"><a class="page-link" href="#">۲</a></li>
+                            <li class="page-item"><a class="page-link" href="#">۳</a></li>
+                            <li class="page-item"><a class="page-link" href="#">بعدی</a></li>
+                        </ul>
+                    </nav>
+                </div>
+            </div>
+            
+            <!-- Monthly Summary -->
+            <div class="row mt-4">
+                <div class="col-md-6">
+                    <div class="card">
+                        <div class="card-header">
+                            <h5 class="mb-0">خلاصه ماهانه</h5>
+                        </div>
+                        <div class="card-body">
+                            <table class="table table-sm">
+                                <thead>
+                                    <tr>
+                                        <th>ماه</th>
+                                        <th>درآمد</th>
+                                        <th>هزینه</th>
+                                        <th>سود</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr>
+                                        <td>میزان ۱۴۰۲</td>
+                                        <td class="text-success">۱۵,۸۰۰,۰۰۰</td>
+                                        <td class="text-danger">۹,۲۵۰,۰۰۰</td>
+                                        <td class="text-success fw-bold">۶,۵۵۰,۰۰۰</td>
+                                    </tr>
+                                    <tr>
+                                        <td>شهریور ۱۴۰۲</td>
+                                        <td class="text-success">۱۴,۲۰۰,۰۰۰</td>
+                                        <td class="text-danger">۸,۷۰۰,۰۰۰</td>
+                                        <td class="text-success fw-bold">۵,۵۰۰,۰۰۰</td>
+                                    </tr>
+                                    <tr>
+                                        <td>مرداد ۱۴۰۲</td>
+                                        <td class="text-success">۱۳,۵۰۰,۰۰۰</td>
+                                        <td class="text-danger">۸,۲۰۰,۰۰۰</td>
+                                        <td class="text-success fw-bold">۵,۳۰۰,۰۰۰</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="col-md-6">
+                    <div class="card">
+                        <div class="card-header">
+                            <h5 class="mb-0">بدهی‌های در انتظار</h5>
+                        </div>
+                        <div class="card-body">
+                            <div class="list-group">
+                                <div class="list-group-item d-flex justify-content-between align-items-center">
+                                    <div>
+                                        <h6 class="mb-1">علی محمدی</h6>
+                                        <small class="text-muted">سفارش #ORD-1001</small>
+                                    </div>
+                                    <span class="badge bg-warning">۱۵۰,۰۰۰ افغانی</span>
+                                </div>
+                                <div class="list-group-item d-flex justify-content-between align-items-center">
+                                    <div>
+                                        <h6 class="mb-1">رضا احمدی</h6>
+                                        <small class="text-muted">سفارش #ORD-1003</small>
+                                    </div>
+                                    <span class="badge bg-warning">۱۶۰,۰۰۰ افغانی</span>
+                                </div>
+                                <div class="list-group-item d-flex justify-content-between align-items-center">
+                                    <div>
+                                        <h6 class="mb-1">حسین رضایی</h6>
+                                        <small class="text-muted">سفارش #ORD-1005</small>
+                                    </div>
+                                    <span class="badge bg-warning">۱۴۰,۰۰۰ افغانی</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Add Transaction Modal -->
+    <div class="modal fade" id="addTransactionModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">ثبت تراکنش جدید</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="addTransactionForm" class="needs-validation" novalidate>
+                        <div class="mb-3">
+                            <label class="form-label">نوع تراکنش</label>
+                            <div class="d-flex gap-2">
+                                <div class="form-check">
+                                    <input class="form-check-input" type="radio" name="transactionType" id="typeIncome" value="income" checked>
+                                    <label class="form-check-label" for="typeIncome">
+                                        درآمد
+                                    </label>
+                                </div>
+                                <div class="form-check">
+                                    <input class="form-check-input" type="radio" name="transactionType" id="typeExpense" value="expense">
+                                    <label class="form-check-label" for="typeExpense">
+                                        هزینه
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label class="form-label">دسته‌بندی</label>
+                            <select class="form-select" required>
+                                <option value="">انتخاب کنید</option>
+                                <optgroup label="درآمد">
+                                    <option value="sales">فروش</option>
+                                    <option value="service">خدمات</option>
+                                    <option value="other_income">سایر درآمدها</option>
+                                </optgroup>
+                                <optgroup label="هزینه">
+                                    <option value="material">مواد اولیه</option>
+                                    <option value="salary">حقوق و دستمزد</option>
+                                    <option value="rent">اجاره</option>
+                                    <option value="utility">آب و برق</option>
+                                    <option value="other_expense">سایر هزینه‌ها</option>
+                                </optgroup>
+                            </select>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label class="form-label">مبلغ (افغانی)</label>
+                            <input type="number" class="form-control" min="0" required>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label class="form-label">تاریخ تراکنش</label>
+                            <input type="text" class="form-control persian-datepicker" required>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label class="form-label">روش پرداخت</label>
+                            <select class="form-select" required>
+                                <option value="">انتخاب کنید</option>
+                                <option value="cash">نقدی</option>
+                                <option value="card">کارتخوان</option>
+                                <option value="transfer">کارت به کارت</option>
+                                <option value="cheque">چک</option>
+                            </select>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label class="form-label">شرح تراکنش</label>
+                            <textarea class="form-control" rows="3" required></textarea>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label class="form-label">مرتبط با (اختیاری)</label>
+                            <select class="form-select">
+                                <option value="">هیچکدام</option>
+                                <optgroup label="سفارشات">
+                                    <option value="ORD-1001">ORD-1001 - علی محمدی</option>
+                                    <option value="ORD-1002">ORD-1002 - فاطمه کریمی</option>
+                                </optgroup>
+                                <optgroup label="مشتریان">
+                                    <option value="CUST-001">CUST-001 - علی محمدی</option>
+                                    <option value="CUST-002">CUST-002 - فاطمه کریمی</option>
+                                </optgroup>
+                            </select>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">انصراف</button>
+                    <button type="submit" form="addTransactionForm" class="btn btn-primary">ثبت تراکنش</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.datatables.net/1.13.4/js/jquery.dataTables.min.js"></script>
+    <script src="https://unpkg.com/persian-date@1.1.0/dist/persian-date.min.js"></script>
+    <script src="https://unpkg.com/persian-datepicker@1.2.0/dist/js/persian-datepicker.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="script.js"></script>
+    
+    <script>
+        $(document).ready(function() {
+            $('#transactionsTable').DataTable({
+                language: {
+                    url: '//cdn.datatables.net/plug-ins/1.13.4/i18n/fa.json'
+                },
+                pageLength: 10,
+                order: [[0, 'desc']]
+            });
+            
+            $('.persian-datepicker').persianDatepicker({
+                format: 'YYYY/MM/DD',
+                autoClose: true
+            });
+            
+            $('#addTransactionForm').on('submit', function(e) {
+                e.preventDefault();
+                if (this.checkValidity()) {
+                    showToast('تراکنش با موفقیت ثبت شد', 'success');
+                    $('#addTransactionModal').modal('hide');
+                    this.reset();
+                } else {
+                    $(this).addClass('was-validated');
+                }
+            });
+            
+            // Initialize Charts
+            const financeCtx = document.getElementById('financeChart').getContext('2d');
+            new Chart(financeCtx, {
+                type: 'bar',
+                data: {
+                    labels: ['مرداد', 'شهریور', 'میزان', 'آبان', 'آذر', 'دی'],
+                    datasets: [
+                        {
+                            label: 'درآمد',
+                            data: [13500000, 14200000, 15800000, 14800000, 15200000, 16000000],
+                            backgroundColor: '#28a745',
+                            borderColor: '#28a745',
+                            borderWidth: 1
+                        },
+                        {
+                            label: 'هزینه',
+                            data: [8200000, 8700000, 9250000, 8800000, 9100000, 9500000],
+                            backgroundColor: '#dc3545',
+                            borderColor: '#dc3545',
+                            borderWidth: 1
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    plugins: {
+                        legend: {
+                            position: 'top',
+                            rtl: true
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            ticks: {
+                                callback: function(value) {
+                                    return (value / 1000000) + 'M';
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+            
+            const expenseCtx = document.getElementById('expenseChart').getContext('2d');
+            new Chart(expenseCtx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['مواد اولیه', 'حقوق', 'اجاره', 'آب و برق', 'سایر'],
+                    datasets: [{
+                        data: [40, 25, 15, 10, 10],
+                        backgroundColor: [
+                            '#4361ee',
+                            '#f72585',
+                            '#4cc9f0',
+                            '#7209b7',
+                            '#f8961e'
+                        ]
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: {
+                        legend: {
+                            position: 'left',
+                            rtl: true
+                        }
+                    }
+                }
+            });
+        });
+        
+        function printFinancialReport() {
+            const printWindow = window.open('', '_blank');
+            printWindow.document.write(`
+                <html dir="rtl">
+                <head>
+                    <title>گزارش مالی</title>
+                    <style>
+                        body { font-family: Vazirmatn, sans-serif; padding: 20px; }
+                        .header { text-align: center; margin-bottom: 30px; border-bottom: 2px solid #333; padding-bottom: 20px; }
+                        .summary { display: flex; justify-content: space-between; margin: 20px 0; }
+                        .summary-box { flex: 1; text-align: center; padding: 15px; border-radius: 8px; margin: 0 10px; }
+                        table { width: 100%; border-collapse: collapse; margin: 20px 0; }
+                        th, td { border: 1px solid #ddd; padding: 10px; text-align: center; }
+                        th { background-color: #f2f2f2; }
+                        .income { color: #28a745; }
+                        .expense { color: #dc3545; }
+                        .footer { margin-top: 50px; text-align: center; font-size: 12px; }
+                    </style>
+                </head>
+                <body>
+                    <div class="header">
+                        <h2>گزارش مالی ماهانه</h2>
+                        <p>سیستم مدیریت خیاطی | تاریخ: ${new Date().toLocaleDateString('fa-IR')}</p>
+                    </div>
+                    
+                    <div class="summary">
+                        <div class="summary-box" style="background-color: #f0fff4;">
+                            <h4>درآمد کل ماه</h4>
+                            <h3 class="income">۱۵,۸۰۰,۰۰۰ افغانی</h3>
+                        </div>
+                        <div class="summary-box" style="background-color: #fff5f5;">
+                            <h4>هزینه کل ماه</h4>
+                            <h3 class="expense">۹,۲۵۰,۰۰۰ افغانی</h3>
+                        </div>
+                        <div class="summary-box" style="background-color: #f0f8ff;">
+                            <h4>سود خالص</h4>
+                            <h3 class="income">۶,۵۵۰,۰۰۰ افغانی</h3>
+                        </div>
+                    </div>
+                    
+                    <h3>تراکنش‌های ماه جاری</h3>
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>تاریخ</th>
+                                <th>شرح</th>
+                                <th>نوع</th>
+                                <th>مبلغ</th>
+                                <th>روش پرداخت</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>۱۴۰۲/۱۰/۱۵</td>
+                                <td>پرداخت سفارش #ORD-1001</td>
+                                <td>درآمد</td>
+                                <td class="income">+۲۵۰,۰۰۰</td>
+                                <td>نقدی</td>
+                            </tr>
+                            <tr>
+                                <td>۱۴۰۲/۱۰/۱۵</td>
+                                <td>خرید پارچه مخمل آبی</td>
+                                <td>هزینه</td>
+                                <td class="expense">-۵۵۰,۰۰۰</td>
+                                <td>کارت به کارت</td>
+                            </tr>
+                            <tr>
+                                <td>۱۴۰۲/۱۰/۱۴</td>
+                                <td>پرداخت حقوق کارمند</td>
+                                <td>هزینه</td>
+                                <td class="expense">-۴۲۰,۰۰۰</td>
+                                <td>نقدی</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                    
+                    <div class="footer">
+                        <p>تهیه شده توسط سیستم مدیریت خیاطی</p>
+                        <p>امضاء: _______________</p>
+                    </div>
+                </body>
+                </html>
+            `);
+            printWindow.document.close();
+            printWindow.print();
+        }
+    </script>
+</body>
+</html>
